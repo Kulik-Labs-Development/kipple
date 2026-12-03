@@ -327,6 +327,14 @@ size — sanitized HTML in the web timeline, plain-text email egress.
   browsers is M3, as are the MFA setup screen, rich-text reply editing, and
   attachments in the UI (the API paths exist). Gate green
   (lint+typecheck+test, full log read) + adapter-node build.
+  Queue beat (same branch): **light mode** - a color-mode toggle in the
+  topbar (light/dark/system) over the existing theme token system (the
+  light palettes already exist in the five @kipple/ui themes): the choice
+  applies immediately (device storage), 'system' tracks the OS scheme
+  live (matchMedia change listener, old-web parity), and the preference
+  PATCHes `/v1/preferences` best-effort (the device choice never waits on
+  the network). New savePreferences on the shared client (one test). Gate
+  green (lint+typecheck+test, full log read) + adapter-node build.
 
 - **2026-12-03 (SvelteKit port — MILESTONE 1: pure-SvelteKit REST API surface at /v1)** —
   Branch `port-sveltekit-m1` (off main `f99ac6c`). New SvelteKit app at
