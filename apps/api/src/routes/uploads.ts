@@ -156,6 +156,21 @@ export async function registerUploadRoutes(app: FastifyInstance): Promise<void> 
     const session = await requireUser(request, reply)
     if (!session) return null
     const { id } = request.params as { id: string }
+    const contentType = String(request.headers['content-type'] ?? '')
+      .split(';')[0]
+      .trim()
+      .toLowerCase()
+    if (contentType !== CHUNK_CONTENT_TYPE) {
+      // The catch-all content-type parser (app.ts) makes unregistered media
+      // types parseable, so this check — not the parser — is what rejects a
+      // wrong content-type with 415 here.
+      return reply
+        .code(415)
+        .send({
+          error: 'bad_request',
+          message: `content-type must be ${CHUNK_CONTENT_TYPE}`,
+        })
+    }
     const [row] = await db.select().from(uploads).where(eq(uploads.id, id))
     if (!row || row.userId !== session.user.id) {
       return reply.code(404).send({ error: 'not_found', message: 'upload not found' })
@@ -169,18 +184,6 @@ export async function registerUploadRoutes(app: FastifyInstance): Promise<void> 
       return reply
         .code(410)
         .send({ error: 'upload_expired', message: 'upload expired — create a new one' })
-    }
-    const contentType = String(request.headers['content-type'] ?? '')
-      .split(';')[0]
-      .trim()
-      .toLowerCase()
-    if (contentType !== CHUNK_CONTENT_TYPE) {
-      return reply
-        .code(415)
-        .send({
-          error: 'bad_request',
-          message: `content-type must be ${CHUNK_CONTENT_TYPE}`,
-        })
     }
     const rawOffset = request.headers['upload-offset']
     const offset = typeof rawOffset === 'string' ? Number.parseInt(rawOffset, 10) : Number.NaN

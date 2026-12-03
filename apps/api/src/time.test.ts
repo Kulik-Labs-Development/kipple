@@ -155,6 +155,37 @@ describe('time tracking', () => {
       .json().entry).toBeNull()
   })
 
+  it('stops a body-less POST whose content type the proxy edge adds', async () => {
+    const start = await app.inject({
+      method: 'POST',
+      url: '/api/time/start',
+      headers: { cookie },
+      payload: { ticketId: ticketA },
+    })
+    expect(start.statusCode).toBe(201)
+
+    // The reverse-proxy edge (Cloudflare) adds Content-Type:
+    // application/octet-stream to body-less POSTs. Without the catch-all
+    // content-type parser that shape was rejected with 415
+    // (FST_ERR_CTP_INVALID_MEDIA_TYPE) before auth, breaking the timer stop.
+    const stop = await app.inject({
+      method: 'POST',
+      url: '/api/time/stop',
+      headers: { cookie, 'content-type': 'application/octet-stream', 'content-length': '0' },
+      payload: '',
+    })
+    expect(stop.statusCode).toBe(200)
+    expect(stop.json().durationS).toBeGreaterThanOrEqual(1)
+
+    const none = await app.inject({
+      method: 'POST',
+      url: '/api/time/stop',
+      headers: { cookie, 'content-type': 'application/octet-stream', 'content-length': '0' },
+      payload: '',
+    })
+    expect(none.statusCode).toBe(409)
+  })
+
   it('creates manual entries with explicit duration and time', async () => {
     const res = await app.inject({
       method: 'POST',
