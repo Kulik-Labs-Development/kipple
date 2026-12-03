@@ -306,6 +306,43 @@ size — sanitized HTML in the web timeline, plain-text email egress.
 ## Recent sessions
 
 
+- **2026-12-03 (SvelteKit port — MILESTONE 1: pure-SvelteKit REST API surface at /v1)** —
+  Branch `port-sveltekit-m1` (off main `f99ac6c`). New SvelteKit app at
+  `apps/app` (`@kipple/app`, adapter-node, one Node process) hosts the whole
+  versioned API. Every route in `apps/api/src/routes/*` is ported 1:1 to
+  server routes under `/v1/...` — the route census is **113 endpoints**
+  (39 GET, 46 POST, 12 PATCH, 15 DELETE, 1 OPTIONS; verified 1:1 against the
+  old surface after de-versioning, including the NMS vendor raw-body route
+  that was registered in an encapsulated context) — plus better-auth at
+  `/v1/auth/*` (same `AUTH_SECRET` contract, same session semantics) and
+  `/healthz`. Implementation: the route table (`src/registerApiRoutes.ts` +
+  `src/routes/*`) is the verbatim port of the old fastify registrations and a
+  single catch-all `src/routes/v1/[...api]/+server.ts` dispatches it; the
+  compat layer (`src/compat/http.ts`) recreates fastify's content-type
+  pipeline — JSON / empty / multipart (with busboy's basename
+  filename-stripping) / tus raw streams / the NMS string parser, plus the two
+  house body errors (bad JSON = 400, unknown type = 415). **The 415
+  regression contract is preserved and pinned** by a new e2e
+  (`no-415.test.ts`): a body-less, no-content-type `POST /v1/time/stop` with
+  a valid session gets the handler's real answer (200/409), never a 415. The
+  auth gates (MFA-on-first-login + bearer API key with scopes) carry over to
+  `hooks.server.ts` on every `/v1/*` request; the request-time boot seam runs
+  Drizzle migrations and constructs better-auth on the first `/healthz`|`/v1`
+  request. Real-time: the `/v1/events` SSE endpoint shape is pinned (hello
+  frame, 25s heartbeat, registry fan-out); the BullMQ/Redis worker-event
+  bridge is `TODO(M2)`. Parity suite: all 34 `apps/api` test files ported and
+  green against the new stack via a fastify-`inject` stand-in
+  (`src/compat/inject.ts`, driven through the same gates) — assertions
+  intact. Build: `vite build` + adapter-node, `$lib` → `src` (`files.lib`),
+  zod bundled per import-site resolution (better-auth needs zod 4, the app
+  uses zod 3), a lazy better-auth instance (the build evaluates route modules
+  without env), and the app's own `drizzle/` folder (self-contained — the app
+  must not depend on `apps/api`, which is removed at the M3 cutover). fastify
+  is absent from the app's dependency tree. Gate green (lint+typecheck+test,
+  full log read). Left for later: M2 = UI shell + auth + one full ticket
+  workflow + live SSE payload parity; M3 = cutover (compose/deploy) + React
+  app and fastify removed from the repo.
+
 - **2026-10-05 (dep audit — CI `audit` job green again, new 2026-09 advisory batch)** —
   `pnpm audit` clean. Lockfile-only re-resolution for the transitives:
   undici 8.10.1→8.11.2 (jsdom), fast-uri 3.1.6→3.1.8 + 4.1.3→4.2.1 (ajv /

@@ -6,7 +6,9 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      '**/build/**',
       '**/node_modules/**',
+      '**/.svelte-kit/**',
       '**/.turbo/**',
       'pnpm-lock.yaml',
       // local agent scratch / recon dumps (untracked, never in CI)
