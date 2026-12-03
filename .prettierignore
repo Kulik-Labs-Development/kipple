@@ -3,3 +3,5 @@ node_modules
 .turbo
 pnpm-lock.yaml
 logos
+.svelte-kit
+build

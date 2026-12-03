@@ -1,6 +1,6 @@
-import type { RouteTable } from '../compat/http'
-import { requireUser } from '../access'
-import { frame, registerClient } from '../events'
+import { requireUser } from '../access';
+import type { RouteTable } from '../compat/http';
+import { frame, registerClient } from '../events';
 
 // SSE event channel (issue #96): the presence fan-out rides this connection.
 // Contacts may connect (the payload is presence only), but only staff render
@@ -15,41 +15,41 @@ import { frame, registerClient } from '../events'
 // reach connected browsers. M1 pins the endpoint shape + presence parity;
 // payload parity is M2.
 export async function registerEventRoutes(app: RouteTable): Promise<void> {
-  app.get('/events', async (request, reply) => {
-    const session = await requireUser(request, reply)
-    if (!session) return
-    const encoder = new TextEncoder()
-    let closed = false
-    let ctrl: ReadableStreamDefaultController<Uint8Array>
-    const send = (text: string) => {
-      if (closed) return
-      try {
-        ctrl.enqueue(encoder.encode(text))
-      } catch {
-        closed = true
-      }
-    }
-    const unregister = registerClient(send)
-    const heartbeat = setInterval(() => send(': ping\n\n'), 25_000)
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        ctrl = controller
-        send(frame('hello', { ok: true }))
-      },
-      cancel() {
-        closed = true
-        clearInterval(heartbeat)
-        unregister()
-      },
-    })
-    return new Response(stream, {
-      status: 200,
-      headers: {
-        'content-type': 'text/event-stream',
-        'cache-control': 'no-cache',
-        connection: 'keep-alive',
-        'x-accel-buffering': 'no',
-      },
-    })
-  })
+	app.get('/events', async (request, reply) => {
+		const session = await requireUser(request, reply);
+		if (!session) return;
+		const encoder = new TextEncoder();
+		let closed = false;
+		let ctrl: ReadableStreamDefaultController<Uint8Array>;
+		const send = (text: string) => {
+			if (closed) return;
+			try {
+				ctrl.enqueue(encoder.encode(text));
+			} catch {
+				closed = true;
+			}
+		};
+		const unregister = registerClient(send);
+		const heartbeat = setInterval(() => send(': ping\n\n'), 25_000);
+		const stream = new ReadableStream<Uint8Array>({
+			start(controller) {
+				ctrl = controller;
+				send(frame('hello', { ok: true }));
+			},
+			cancel() {
+				closed = true;
+				clearInterval(heartbeat);
+				unregister();
+			}
+		});
+		return new Response(stream, {
+			status: 200,
+			headers: {
+				'content-type': 'text/event-stream',
+				'cache-control': 'no-cache',
+				connection: 'keep-alive',
+				'x-accel-buffering': 'no'
+			}
+		});
+	});
 }

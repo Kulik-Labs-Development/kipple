@@ -335,6 +335,12 @@ size — sanitized HTML in the web timeline, plain-text email egress.
   PATCHes `/v1/preferences` best-effort (the device choice never waits on
   the network). New savePreferences on the shared client (one test). Gate
   green (lint+typecheck+test, full log read) + adapter-node build.
+  Same session: **prettier adoption** - the repo's .prettierrc replaced
+  with the house config (tabs, single quotes, no trailing commas, width
+  100, svelte + import-sort plugins: svelte imports, svelte, $lib,
+  other), a format pass over the SvelteKit app (the old web/api/worker
+  stay unformatted - the M3 cutover surface, confirmed with Alex); the
+  config sets no semi key so prettier's default (semicolons on) applies.
 
 - **2026-12-03 (SvelteKit port — MILESTONE 1: pure-SvelteKit REST API surface at /v1)** —
   Branch `port-sveltekit-m1` (off main `f99ac6c`). New SvelteKit app at

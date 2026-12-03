@@ -1,13 +1,14 @@
-import { makeApi, type MeResponse } from '$lib/api-client'
-import type { LayoutServerLoadEvent } from './$types'
+import type { LayoutServerLoadEvent } from './$types';
+
+import { type MeResponse, makeApi } from '$lib/api-client';
 
 // SSR session + branding for every page. The dogfood rule in action: the
 // layout loads through the same /v1 client the browser uses (event.fetch
 // carries the incoming cookies, so this IS the /v1/me call).
 // Branding (the instance name) rides /v1/me — the pure-SSR carve-out.
 export async function load(event: LayoutServerLoadEvent): Promise<{ me: MeResponse | null }> {
-  const fetch = event.fetch
-  const client = makeApi(fetch)
-  const me = await client.me()
-  return { me }
+	const fetch = event.fetch;
+	const client = makeApi(fetch);
+	const me = await client.me();
+	return { me };
 }

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto';
 
 // Lightweight SSE event channel (issue #96). One in-memory client registry
 // per API process: connected clients subscribe, and the presence write sites
@@ -21,31 +21,31 @@ import { randomUUID } from 'node:crypto'
 // the known-complex part and lands in M2 — TODO(M2): fan worker events out
 // here.
 
-type SendFrame = (frame: string) => void
+type SendFrame = (frame: string) => void;
 
-const clients = new Map<string, SendFrame>()
+const clients = new Map<string, SendFrame>();
 
 export function registerClient(send: SendFrame): () => void {
-  const clientId = randomUUID()
-  clients.set(clientId, send)
-  return () => {
-    clients.delete(clientId)
-  }
+	const clientId = randomUUID();
+	clients.set(clientId, send);
+	return () => {
+		clients.delete(clientId);
+	};
 }
 
 export function frame(event: string, payload: unknown): string {
-  return `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`
+	return `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
 }
 
 // Fan out one event to every connected client. Fire-and-forget from the
 // write sites; a dead socket drops its frame (the client reconnects and
 // re-syncs from its next fetch).
 export function broadcastEvent(event: string, payload: unknown): void {
-  if (clients.size === 0) return
-  const text = frame(event, payload)
-  for (const send of clients.values()) send(text)
+	if (clients.size === 0) return;
+	const text = frame(event, payload);
+	for (const send of clients.values()) send(text);
 }
 
 export function sendPresenceEvent(userId: string, presence: string): void {
-  broadcastEvent('presence', { userId, presence })
+	broadcastEvent('presence', { userId, presence });
 }
