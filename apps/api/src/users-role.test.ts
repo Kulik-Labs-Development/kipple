@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { hashPassword } from 'better-auth/crypto'
-import { eq } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from './app'
 import { db } from './db'
@@ -112,7 +112,11 @@ describe('superuser role assignment (issue #97)', () => {
     expect(res.json().role).toBe('superuser')
     const [row] = await db.select({ role: users.role }).from(users).where(eq(users.id, agentUserId))
     expect(row.role).toBe('superuser')
-    const auditRows = await db.select().from(audit).where(eq(audit.action, 'user.role'))
+    const auditRows = await db
+      .select()
+      .from(audit)
+      .where(eq(audit.action, 'user.role'))
+      .orderBy(asc(audit.createdAt))
     expect(auditRows.length).toBe(1)
     expect(auditRows[0].actorId).toBe(ownerUserId)
     expect(auditRows[0].meta).toMatchObject({ from: 'agent', to: 'superuser' })
@@ -127,7 +131,11 @@ describe('superuser role assignment (issue #97)', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(res.json().role).toBe('agent')
-    const auditRows = await db.select().from(audit).where(eq(audit.action, 'user.role'))
+    const auditRows = await db
+      .select()
+      .from(audit)
+      .where(eq(audit.action, 'user.role'))
+      .orderBy(asc(audit.createdAt))
     expect(auditRows.length).toBe(2)
     expect(auditRows[1].meta).toMatchObject({ from: 'superuser', to: 'agent' })
   })

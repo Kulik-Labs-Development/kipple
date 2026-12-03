@@ -26,6 +26,16 @@ function spaRoot(): string | null {
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: false })
 
+  // The proxy edge (observed live behind Cloudflare) tags body-less POSTs
+  // (e.g. /api/time/stop) with a Content-Type the client never sent —
+  // application/octet-stream in the field, any unregistered media type in
+  // general. A media type with no registered parser 415s before auth runs
+  // (the timer-stop bug, live since ~09-01). The catch-all parser covers
+  // those; json/text-plain/multipart match first and are unaffected.
+  app.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, payload, done) =>
+    done(null, payload),
+  )
+
   app.get('/healthz', async () => ({ ok: true, service: 'api' }))
 
   // MFA on first login (issue #32): an invited staff account that has not
