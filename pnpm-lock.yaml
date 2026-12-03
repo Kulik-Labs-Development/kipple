@@ -116,6 +116,9 @@ importers:
       '@kipple/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@kipple/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@sveltejs/adapter-node':
         specifier: ^5.5.8
         version: 5.5.8(@sveltejs/kit@2.70.4(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.60.0(@typescript-eslint/types@8.68.0))(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.12)))(svelte@5.60.0(@typescript-eslint/types@8.68.0))(typescript@5.9.3)(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.12)))
@@ -150,6 +153,9 @@ importers:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^6.2.4
         version: 6.2.4(svelte@5.60.0(@typescript-eslint/types@8.68.0))(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.12))
+      '@tailwindcss/vite':
+        specifier: ^4.3.3
+        version: 4.3.3(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.12))
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.1
@@ -165,6 +171,9 @@ importers:
       smtp-server:
         specifier: ^3.14.0
         version: 3.19.4
+      tailwindcss:
+        specifier: ^4.3.3
+        version: 4.3.3
       vite:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.12)
@@ -4486,6 +4495,13 @@ snapshots:
       '@tailwindcss/oxide': 4.3.3
       tailwindcss: 4.3.3
       vite: 6.4.3(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.12)
+
+  '@tailwindcss/vite@4.3.3(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.12))':
+    dependencies:
+      '@tailwindcss/node': 4.3.3
+      '@tailwindcss/oxide': 4.3.3
+      tailwindcss: 4.3.3
+      vite: 7.3.8(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.12)
 
   '@tiptap/core@3.31.0(@tiptap/pm@3.31.0)':
     dependencies:

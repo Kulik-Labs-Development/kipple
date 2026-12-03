@@ -13,6 +13,7 @@
     "@better-auth/drizzle-adapter": "^1.7.2",
     "@kipple/mail": "workspace:*",
     "@kipple/shared": "workspace:*",
+    "@kipple/ui": "workspace:*",
     "@sveltejs/adapter-node": "^5.5.8",
     "@sveltejs/kit": "^2.70.4",
     "better-auth": "^1.7.2",
@@ -26,11 +27,13 @@
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^6.2.4",
+    "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^22.10.0",
     "@types/pg": "^8.23.1",
     "@types/smtp-server": "^3.5.13",
     "drizzle-kit": "^0.31.10",
     "smtp-server": "^3.14.0",
+    "tailwindcss": "^4.3.3",
     "vite": "^7.0.0"
   }
 }

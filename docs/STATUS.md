@@ -306,6 +306,28 @@ size — sanitized HTML in the web timeline, plain-text email egress.
 ## Recent sessions
 
 
+- **2026-12-03 (SvelteKit port — MILESTONE 2: UI shell + auth + the ticket workflow)** —
+  Same branch `port-sveltekit-m1`. The app gains its first UI: `/login`
+  (better-auth email sign-in at `/v1/auth`), `/` (ticket list — SSR-fetched
+  through `/v1/tickets` with status filters, scoped by the API), and
+  `/tickets/[id]` (detail — thread rendered from `/v1/tickets/:id`, reply
+  composer posting to `/v1/tickets/:id/updates` then invalidating the page).
+  One shared client (`src/lib/api-client.ts`) is used by both the SSR loads
+  (with `event.fetch`, which carries the incoming cookies) and browser code —
+  the dogfood rule: no special UI endpoint. The root layout pulls the session
+  + instance branding off `/v1/me` (the pure-SSR carve-out) and renders the
+  staff shell. Styling = Tailwind 4 (the `@tailwindcss/vite` plugin, same
+  version as the old web app) + the existing `@kipple/ui` theme CSS (the five
+  agent/portal themes, `data-theme`/`data-mode` on `<html>`, the user's
+  preference from `/v1/me`, fallback = stored choice, else console/dark).
+  The per-deployment wordmark rule: CAPITALIZED letters of the instance name
+  carry the accent color (kLabsDev → the L and D). Real-time: the `/events`
+  SSE stream is wired in the shell for presence parity (hello/presence frames,
+  a connected/reconnecting indicator); fanning the worker's event stream into
+  browsers is M3, as are the MFA setup screen, rich-text reply editing, and
+  attachments in the UI (the API paths exist). Gate green
+  (lint+typecheck+test, full log read) + adapter-node build.
+
 - **2026-12-03 (SvelteKit port — MILESTONE 1: pure-SvelteKit REST API surface at /v1)** —
   Branch `port-sveltekit-m1` (off main `f99ac6c`). New SvelteKit app at
   `apps/app` (`@kipple/app`, adapter-node, one Node process) hosts the whole
