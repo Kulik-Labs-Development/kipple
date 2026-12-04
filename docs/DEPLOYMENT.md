@@ -216,7 +216,7 @@ Two directions, one panel (superuser → system settings → **webhooks**):
   digest and compares it). 4xx responses are permanent (no retry); 5xx /
   timeouts retry with exponential backoff (30s → 1h, 5 attempts).
 
-  **API client note (SvelteKit port):** the server runtime (SvelteKit node adapter) discards request bodies that arrive without a Content-Type header; legacy Fastify handed those bytes to the handler as a raw string. Inbound webhook senders and API clients must set a content type (JSON alerts: Content-Type: application/json). A body without one is treated as an empty body.
+  **API client note (SvelteKit port):** the server runtime (SvelteKit node adapter) discards request bodies that arrive without a Content-Type header; legacy Fastify handed those bytes to the handler as a raw string. Inbound webhook senders and API clients must set a content type (JSON alerts: Content-Type: application/json). A body without one is treated as an empty body. Bodies with any other content type (e.g. text/plain, which some HTTP clients add automatically to string bodies) are rejected with 415; JSON routes require Content-Type: application/json.
 
 ### Inbound: connecting a monitoring tool
 

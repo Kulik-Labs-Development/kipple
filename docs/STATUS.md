@@ -313,7 +313,7 @@ size — sanitized HTML in the web timeline, plain-text email egress.
   guard is off (legacy parity; plain-HTTP self-hosted deploys), and the
   DEPLOYMENT.md inbound webhook URLs point at /v1/... . One documented
   deviation: request bodies without a Content-Type header are discarded by
-  the SvelteKit node adapter (clients must set one — see DEPLOYMENT.md).
+  the SvelteKit node adapter (clients must set one — see DEPLOYMENT.md); text/plain bodies to JSON routes are now rejected with 415 rather than reaching handler validation (same note).
   Two cosmetic runes build warnings left as-is.
 
 
