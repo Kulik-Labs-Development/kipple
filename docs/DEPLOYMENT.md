@@ -216,13 +216,15 @@ Two directions, one panel (superuser → system settings → **webhooks**):
   digest and compares it). 4xx responses are permanent (no retry); 5xx /
   timeouts retry with exponential backoff (30s → 1h, 5 attempts).
 
+  **API client note (SvelteKit port):** the server runtime (SvelteKit node adapter) discards request bodies that arrive without a Content-Type header; legacy Fastify handed those bytes to the handler as a raw string. Inbound webhook senders and API clients must set a content type (JSON alerts: Content-Type: application/json). A body without one is treated as an empty body.
+
 ### Inbound: connecting a monitoring tool
 
 1. In the webhooks panel, pick the **default client** — inbound alerts create
    tickets on that client (leave it on "none" and every inbound alert is
    rejected with 409).
 2. Enable the source you use. The panel shows the full URL:
-   `POST {PUBLIC_URL}/api/webhooks/inbound/{source}/{secret}`.
+   `POST {PUBLIC_URL}/v1/webhooks/inbound/{source}/{secret}`.
    The URL **is** the credential — hand it to the vendor, keep it out of
    public places, and treat a leaked URL as a leaked secret (rotate below).
 3. **Request-line ceiling (know before you choose):** the secret rides the
@@ -255,7 +257,7 @@ exactly that shape. UptimeRobot sends form-encoded parameters (all
 `application/x-www-form-urlencoded`); every other source below POSTs JSON.
 
 **Uptime Kuma** (*verified* — default webhook notification body)
-URL: `/api/webhooks/inbound/kuma/{secret}`. In the Kuma monitor's
+URL: `/v1/webhooks/inbound/kuma/{secret}`. In the Kuma monitor's
 notification settings add a *Webhook* notification with that URL; the default
 body is used as-is (no template needed):
 
@@ -271,13 +273,13 @@ body is used as-is (no template needed):
 ignored. The dedupe key is `monitorID`.
 
 **UptimeRobot** (*verified* — default notification variables, form-encoded)
-URL: `/api/webhooks/inbound/uptimerobot/{secret}`. In the monitor's
+URL: `/v1/webhooks/inbound/uptimerobot/{secret}`. In the monitor's
 *Notifications* add a *Webhook* with that URL (Kipple accepts the vendor's
 default variables without a custom template). Dedupe key is `monitorID`;
 `alertType` 1 = down, 2 = up, 3 = SSL/domain expiry (treated as down).
 
 **OnlineOrNot** (*verified* — documented webhook JSON)
-URL: `/api/webhooks/inbound/onlineornot/{secret}`. Configure the monitor's
+URL: `/v1/webhooks/inbound/onlineornot/{secret}`. Configure the monitor's
 webhook with that URL; the event JSON is used as-is. Dedupe key is the
 heartbeat `id` for heartbeat events, otherwise the monitor `url`.
 `event`: `uptime.down` / `uptime.up` / `heartbeat.down` / `heartbeat.up`
@@ -286,7 +288,7 @@ priority.
 
 **Zabbix** (*contract* — Zabbix webhooks are user-script driven; there is no
 fixed vendor body). Point the trigger action's webhook at
-`/api/webhooks/inbound/zabbix/{secret}` and POST this JSON from the action
+`/v1/webhooks/inbound/zabbix/{secret}` and POST this JSON from the action
 script (macro-driven, e.g.):
 
 ```json
@@ -305,7 +307,7 @@ priority.
 
 **PRTG** (*contract* — PRTG has no native JSON alert webhook). In a PRTG
 notification that fires on sensor state change, POST this JSON to
-`/api/webhooks/inbound/prtg/{secret}` (macro-driven):
+`/v1/webhooks/inbound/prtg/{secret}` (macro-driven):
 
 ```json
 {
@@ -321,7 +323,7 @@ notification that fires on sensor state change, POST this JSON to
 `objectid`.
 
 **Watcher** (*contract* — minimal documented JSON). From your Watcher
-workflow/alerting, POST to `/api/webhooks/inbound/watcher/{secret}`:
+workflow/alerting, POST to `/v1/webhooks/inbound/watcher/{secret}`:
 
 ```json
 {
@@ -337,7 +339,7 @@ workflow/alerting, POST to `/api/webhooks/inbound/watcher/{secret}`:
 `ok` = recovery. Dedupe key is `target` (or `id`).
 
 **Custom** (fully generic — the escape hatch for any monitor that can POST
-JSON). POST to `/api/webhooks/inbound/custom/{secret}`:
+JSON). POST to `/v1/webhooks/inbound/custom/{secret}`:
 
 ```json
 {
@@ -358,11 +360,11 @@ JSON). POST to `/api/webhooks/inbound/custom/{secret}`:
 #### Testing without a vendor
 
 ```sh
-curl -s -X POST '{PUBLIC_URL}/api/webhooks/inbound/custom/{secret}' \
+curl -s -X POST '{PUBLIC_URL}/v1/webhooks/inbound/custom/{secret}' \
   -H 'content-type: application/json' \
   -d '{"target":"demo-1","status":"down","name":"Demo","severity":"high"}'
 # → 200 {"status":"created","ticketId":"...","number":12}
-curl -s -X POST '{PUBLIC_URL}/api/webhooks/inbound/custom/{secret}' \
+curl -s -X POST '{PUBLIC_URL}/v1/webhooks/inbound/custom/{secret}' \
   -H 'content-type: application/json' \
   -d '{"target":"demo-1","status":"up"}'
 # → 200 {"status":"closed",...}

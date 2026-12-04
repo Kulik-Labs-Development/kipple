@@ -42,8 +42,8 @@ export function handlerFor(pattern: string): Record<Method, RouteHandler> {
 			const entry = entryFor(table, method, pattern);
 			if (!entry) return notFound();
 			const reply = new CompatReply();
-			const request = await buildCompatRequest(event, entry);
 			try {
+				const request = await buildCompatRequest(event, entry);
 				const result = await entry.handler(request, reply);
 				return toResponse(reply, result);
 			} catch (error) {

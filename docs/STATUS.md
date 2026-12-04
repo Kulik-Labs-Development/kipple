@@ -304,6 +304,18 @@ size — sanitized HTML in the web timeline, plain-text email egress.
 | 18 | Attachments v2: chunked (tus) uploads + S3 adapter + editable MIME allowlist + superuser upload settings (PLAN §6b) | done |
 
 ## Recent sessions
+- **2026-12-04 (adversarial review round 1 — PR #161)** — six findings
+  verified against the live built app; four fixed: the compat dispatcher now
+  runs the body read inside its error guard (malformed JSON / unsupported
+  content-type return the house 400/415 JSON instead of a 500 fallback), the
+  response translator passes native Response payloads through (the
+  `GET /v1/events` SSE stream is no longer dropped), the cross-origin form
+  guard is off (legacy parity; plain-HTTP self-hosted deploys), and the
+  DEPLOYMENT.md inbound webhook URLs point at /v1/... . One documented
+  deviation: request bodies without a Content-Type header are discarded by
+  the SvelteKit node adapter (clients must set one — see DEPLOYMENT.md).
+  Two cosmetic runes build warnings left as-is.
+
 
 - **2026-12-03 (single-app cutover — ONE top-level SvelteKit app is the whole product)** —
   Branch `port-sveltekit-one`. The whole product is now the one SvelteKit app at the

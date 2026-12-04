@@ -334,6 +334,9 @@ export function toResponse(reply: CompatReply, result: unknown): Response {
 	const status = reply.status;
 	let body: BodyInit | null = null;
 	const payload = reply.sent ? reply.body : result;
+	// A native Response payload is a streaming response (SSE /v1/events):
+	// pass it through untouched — any other branch would discard the stream.
+	if (payload instanceof Response) return payload;
 	if (payload !== undefined && payload !== null) {
 		if (payload instanceof Readable) {
 			body = Readable.toWeb(payload) as unknown as BodyInit;
