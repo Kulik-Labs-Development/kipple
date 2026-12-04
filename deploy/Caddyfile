@@ -5,5 +5,5 @@
 # and point DNS at this host.
 
 :80 {
-	reverse_proxy api:3000
+	reverse_proxy app:3000
 }

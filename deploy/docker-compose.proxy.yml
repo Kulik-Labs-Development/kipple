@@ -5,7 +5,7 @@
 # TRUST_PROXY=true and, once DNS points at this host, replace :80 in the
 # CADDYFILE value with your domain (e.g. help.example.com).
 #
-# Keep the core services (db, redis, api, worker, dev profile) in sync with
+# Keep the core services (db, app, dev profile) in sync with
 # docker-compose.yml — this file is self-contained on purpose because
 # Portainer CE accepts a single compose file per stack.
 #
@@ -40,24 +40,14 @@ services:
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  api:
-    image: ghcr.io/kulik-labs-development/kipple/api:${KIPPLE_TAG:-latest}
+  app:
+    image: ghcr.io/kulik-labs-development/kipple/app:${KIPPLE_TAG:-latest}
     restart: unless-stopped
     environment:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
       TRUST_PROXY: ${TRUST_PROXY:-true}
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET is required (openssl rand -base64 32)}
       DATABASE_URL: ${DATABASE_URL:-postgres://kipple:kipple@db:5432/kipple}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       STORAGE_DIR: ${STORAGE_DIR:-/app/storage}
       ATTACHMENT_MAX_MB: ${ATTACHMENT_MAX_MB:-25}
       PORT: "3000"
@@ -67,35 +57,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 20s
-
-  worker:
-    image: ghcr.io/kulik-labs-development/kipple/worker:${KIPPLE_TAG:-latest}
-    restart: unless-stopped
-    environment:
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
-      DATABASE_URL: ${DATABASE_URL:-postgres://kipple:kipple@db:5432/kipple}
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    # Process liveness only: the worker has no HTTP endpoint yet. Replace with
-    # a real health check when the email pipeline adds one.
-    healthcheck:
-      # Same fix as the Mode A file: BusyBox ps has no -p flag, so the old
-      # check failed every interval.
-      test: ["CMD-SHELL", "grep -q node /proc/1/comm"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
 
   # Bundled reverse proxy with automatic HTTPS. The Caddyfile is inlined in
   # CADDYFILE (written at container start) so this file has no bind mounts —
@@ -108,7 +75,7 @@ services:
     environment:
       CADDYFILE: |
         :80 {
-          reverse_proxy api:3000
+          reverse_proxy app:3000
         }
     ports:
       - "80:80"
@@ -118,7 +85,7 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      api:
+      app:
         condition: service_healthy
 
   # Dev helpers (local email capture + DB browser). Enable with

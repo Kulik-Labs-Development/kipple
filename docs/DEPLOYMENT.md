@@ -1,9 +1,12 @@
 # Deployment
 
-Single-host deployment: one Docker Compose stack, Postgres + Redis, one public
-entry point (`api:3000` serves the API and the built SPA). The target host is
-a Portainer-managed Docker node, but the same files work with the plain
-`docker compose` CLI.
+Single-host deployment: one Docker Compose stack, one Postgres, one public
+entry point (`app:3000` serves the UI, the `/v1` REST API, and the
+in-process background — SLA/hold ticks, due outbox/webhook-delivery sweeps,
+and the IMAP ingest). There is no separate worker container and no Redis:
+the single app image runs everything, and the DB rows are the queues. The
+target host is a Portainer-managed Docker node, but the same files work with
+the plain `docker compose` CLI.
 
 Two self-contained compose files in `deploy/` (one per reverse-proxy mode —
 self-contained because Portainer CE deploys a single file per stack; keep the
@@ -21,9 +24,7 @@ Images (built by CI on every push to `main` and on `v*` tags):
 
 | Image | Purpose |
 |---|---|
-| `ghcr.io/kulik-labs-development/kipple/api` | REST API + SPA (port 3000) |
-| `ghcr.io/kulik-labs-development/kipple/worker` | Background jobs (email ingest, SLA ticks) |
-| `ghcr.io/kulik-labs-development/kipple/mcp` | MCP server (stdio — see below) |
+| `ghcr.io/kulik-labs-development/kipple/app` | The whole app — UI + `/v1` REST API + in-process background (port 3000) |
 
 The repo is public, so the GHCR images pull anonymously. If the repo is ever
 made private, add the GHCR registry in Portainer (or `docker login ghcr.io`
@@ -42,11 +43,8 @@ All configuration is via env vars — there is no config file to mount.
 | `COMPOSE_PROFILES` | no | — | `dev` = mailpit + adminer (dev helpers only). One value or `*` — comma lists are a known Portainer bug. The proxy is a file choice, not a profile |
 | `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | no | `kipple` / `kipple` / `kipple` | Change the password in production |
 | `DATABASE_URL` | no | `postgres://kipple:kipple@db:5432/kipple` | Point elsewhere only for an external Postgres |
-| `REDIS_URL` | no | `redis://redis:6379` | |
-| `STORAGE_DIR` | no | `/app/storage` | Where attachment files live inside the api container; backed by the `storage-data` named volume |
+| `STORAGE_DIR` | no | `/app/storage` | Where attachment files live inside the app container; backed by the `storage-data` named volume |
 | `ATTACHMENT_MAX_MB` | no | `25` | Per-file upload cap (MB) for attachments on ticket updates |
-| `KIPPLE_API_URL` | no (mcp) | `http://localhost:3000` | REST API base URL for the mcp container (on the stack network: http://api:3000) |
-| `KIPPLE_API_KEY` | yes (mcp) | — | A Kipple API key (superuser "API & MCP" panel) — scopes the MCP server's reach |
 
 ## First run
 | `ATTACHMENT_MAX_MB` | no | `25` | Per-file upload cap (MB) for attachments on ticket updates |
@@ -140,8 +138,8 @@ features that require Business Edition (no bind mounts, no `start_interval`).
      (`KIPPLE_TAG`, `TRUST_PROXY`, `POSTGRES_PASSWORD`, ...).
    - With `docker-compose.proxy.yml`: set `TRUST_PROXY=true`
      (defaults to true in that file, but set it explicitly).
-3. Deploy. `depends_on ... service_healthy` is honored, so the API starts only
-   once Postgres/Redis report healthy; DB migrations run automatically on API
+3. Deploy. `depends_on ... service_healthy` is honored, so the app starts only
+   once Postgres reports healthy; DB migrations run automatically on app
    boot.
 
 For repeat deployments, add a **custom template** (Templates → Custom →
@@ -175,7 +173,7 @@ for reference.
 ### Mode A — your own reverse proxy
 
 The compose exposes no public ports. Put your proxy on the stack network and
-point it at `api:3000`:
+point it at `app:3000`:
 
 ```sh
 # the stack's default network is kipple_default (stable: compose `name: kipple`)
@@ -185,7 +183,7 @@ docker network connect kipple_default <your-proxy-container>
 - **Caddy** (on that network):
   ```
   help.example.com {
-      reverse_proxy api:3000
+      reverse_proxy app:3000
   }
   ```
 - **Traefik** (on that network, container labels):
@@ -197,9 +195,9 @@ docker network connect kipple_default <your-proxy-container>
   traefik.http.routers.kipple.tls=true
   traefik.http.services.kipple.loadbalancer.server.port=3000
   ```
-- **nginx** (anywhere): proxy to the API container's IP:3000
-  (`docker inspect --format '{{.NetworkSettings.Networks.kipple_default.IPAddress}}' kipple-api-1`)
-  — or join the network as above and use `api:3000`.
+- **nginx** (anywhere): proxy to the app container's IP:3000
+  (`docker inspect --format '{{.NetworkSettings.Networks.kipple_default.IPAddress}}' kipple-app-1`)
+  — or join the network as above and use `app:3000`.
 
 Set `TRUST_PROXY=true` and `PUBLIC_URL=https://help.example.com` either way.
 
@@ -393,17 +391,9 @@ a secret exists) — store it where your receiver can read it.
 ## Operations
 
 - **Upgrades**: bump `KIPPLE_TAG` (or let GitOps re-pull `latest`), re-deploy
-  the stack. Migrations run on API boot; images are non-root and multi-stage.
+  the stack. Migrations run on app boot; images are non-root and multi-stage.
 - **Backups**: `pg_dump` cron plus the `db-data` volume (or Portainer
   snapshots on supported hosts) — and the `storage-data` volume, which
   holds the ticket-update attachment files (they are not in the database).
-  Redis holds only job queues — no durable state.
+  There is no Redis to back up: job state lives in the database.
 - **Logs**: pino → stdout; Portainer → stack → container → Logs.
-- **MCP server**: the `mcp` image speaks both transports — stdio (run it
-  where the MCP client lives, e.g. `docker run -i --rm --network
-  kipple_default -e KIPPLE_API_URL=http://api:3000 -e KIPPLE_API_KEY=kip_...
-  ghcr.io/.../mcp`) and streamable HTTP (`KIPPLE_MCP_TRANSPORT=http`,
-  `KIPPLE_MCP_HTTP_PORT` default 8080, `KIPPLE_MCP_HTTP_PATH` default
-  `/mcp`, stateless mode). It needs a Kipple API key (`KIPPLE_API_KEY`) and
-  talks to the REST API over HTTP — it never reaches in-process into the
-  app. It is still run as a standalone container, not a compose service.

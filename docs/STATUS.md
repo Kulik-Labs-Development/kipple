@@ -305,6 +305,27 @@ size — sanitized HTML in the web timeline, plain-text email egress.
 
 ## Recent sessions
 
+- **2026-12-03 (single-app cutover — ONE top-level SvelteKit app is the whole product)** —
+  Branch `port-sveltekit-one`. The whole product is now the one SvelteKit app at the
+  repo top level: `svelte.config.js` + `package.json` at root, code under `src/`, UI
+  routes at the root (`/login`, `/`, `/tickets/[id]`), the full API surface as
+  per-endpoint server routes under `src/routes/v1/**` (the M1 catch-all + route table
+  is being replaced; until it is, the compat reader + inject harness + gate are
+  unchanged), better-auth at `/v1/auth`, `/healthz` unchanged. `packages/shared`,
+  `packages/mail`, `packages/ui` are folded into `src/lib/` (shared/ mail/ ui/ + the
+  old app src), the legacy apps (`api`, `web`, `worker`, `app`, and `mcp` — CUT for
+  the MVP, revisit after the bones are up) deleted from the tree, pnpm-workspace +
+  turbo flattened away (root is now the single package). The worker is gone too: the
+  in-process background (`src/lib/jobs.ts`, started from hooks.server.ts under
+  `!building`) runs the ~60s scheduler (sla tick, hold tick, due email-outbox rows,
+  due webhook deliveries) and the IMAP ear (catch-up scan + live exists pickup
+  feeding `processInboundMessage` directly; mail stays unread until the core acks,
+  message_id unique = idempotency). BullMQ/Redis are out of the app entirely — retry
+  state lives in the DB (`attempts`/`next_try_at`), the outbox/delivery rows ARE the
+  queues. The API route wave migration (catch-all → per-endpoint server routes) is in
+  flight on this branch; the /v1 surface stays 113:113 with the old /api until the
+  wave is done and apps/api is deleted.
+
 
 - **2026-12-03 (SvelteKit port — MILESTONE 2: UI shell + auth + the ticket workflow)** —
   Same branch `port-sveltekit-m1`. The app gains its first UI: `/login`

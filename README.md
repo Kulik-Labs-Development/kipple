@@ -10,7 +10,7 @@
 
 <p align="center">
   <strong>Open-source, self-hosted ticketing + client portal for MSPs.</strong><br/>
-  Email-native conversations · REST + MCP API-first · white-label · one Docker Compose stack away
+  Email-native conversations · REST API-first · white-label · one Docker Compose stack away
 </p>
 
 ---
@@ -42,8 +42,7 @@ settled. See §12 of the plan.)
 | | |
 |---|---|
 | **Email-native ticketing** | One support mailbox, plus-addressed ticket aliases (`support+1042@you.com`), IMAP IDLE ingest, smart thread matching, SMTP outbound (Microsoft 365 OAuth2 + Google Workspace providers in Phase 2). No subdomains, no catch-alls, works as-is on M365 and Google. |
-| **API-first** | REST API generated from the same Zod schemas that validate requests — docs, validation, and MCP tools can never drift (OpenAPI 3.1 spec + scoped API keys are live; HMAC-signed webhooks land later in Phase 2). |
-| **MCP server** | Your help desk that AI agents can operate: 7 core tools (tickets, clients, contacts, updates) over stdio or streamable HTTP, powered by scoped API keys — what a key can do is exactly what the REST API allows it. Writes are gated by key scope + the key creator's role. |
+| **API-first** | REST API generated from the same Zod schemas that validate requests — docs, validation, and the OpenAPI spec can never drift (OpenAPI 3.1 spec + scoped API keys are live; HMAC-signed webhooks are live). |
 | **White-label everything** | Themes are pure token swaps, per-client branding overrides (theme, accent, logo), your logo on the portal. The agent app defaults to the "Console" theme: dark, monospace, keyboard-first, LED status lights. |
 | **Time tracking** | Start/stop timers per ticket, billable flags, per client/agent rollups (CSV export + Invoice Ninja draft invoices in Phase 2/3). |
 | **SLAs you can switch on** | Named policies, business-hours aware, per-ticket → per-client → instance-default precedence, escalation-ready. Off until you need it. |
@@ -73,13 +72,12 @@ enabled that wasn't asked for.
 
 ## Quick start
 
-Production-style, on a single host (Postgres + Redis are the only external
-services):
+Production-style, on a single host (Postgres is the only external service):
 
 ```sh
 git clone <repo> && cd kipple/deploy
 cp .env.example .env            # set AUTH_SECRET + PUBLIC_URL
-docker compose up -d            # BYO proxy — point yours at api:3000
+docker compose up -d            # BYO proxy — point yours at app:3000
 # or, on a host without a reverse proxy (bundled Caddy, auto-HTTPS):
 docker compose -f docker-compose.proxy.yml up -d
 ```
@@ -91,22 +89,26 @@ Development:
 
 ```sh
 pnpm install
-docker compose -f deploy/docker-compose.yml up -d db redis mailpit
-pnpm dev                        # api + web + worker
+docker compose -f deploy/docker-compose.yml up -d db mailpit
+pnpm dev                        # the app (UI + /v1 API + in-process background)
 ```
 
 ## The stack
 
 One language end-to-end — TypeScript strict everywhere, TypeScript nowhere
-it doesn't belong.
+it doesn't belong. One SvelteKit app is the whole product:
 
 ```
- apps/api       Fastify 5 + Drizzle + Postgres 16 — REST v1, sessions, RBAC
- apps/worker    BullMQ on Redis — IMAP ingest, SLA ticks, webhooks, syncs
- apps/web       React 19 + Vite — agent workspace (Console theme) + client portal
- apps/mcp       MCP server (stdio + streamable HTTP) over scoped API keys
- packages/*     shared (Zod = source of truth) · ui (design tokens) · mail
+ src/routes     UI at the root (/login, /, /tickets/[id]) + the /v1 REST
+                API as per-endpoint server routes + /healthz
+ src/lib        domain code — drizzle schema + migrations, access scoping,
+                SLA math, mail providers, shared Zod schemas, themes
+ src/lib/jobs   the in-process background: SLA/hold ticks, due outbox +
+                webhook-delivery sweeps, the IMAP ingest ear
 ```
+
+There is no separate worker process and no Redis — the app runs everything,
+and the DB rows are the queues (`attempts`/`next_try_at` are the retry state).
 
 ## Rules we live by
 
@@ -126,9 +128,9 @@ it doesn't belong.
 
 | Phase | What lands | Status |
 |---|---|---|
-| **0 — Foundations** | Monorepo, CI/CD + GHCR images, schema + auth (MFA, setup wizard, RBAC), setup/login/workspace screens | **done** |
+| **0 — Foundations** | Single-app scaffold, CI/CD + GHCR images, schema + auth (MFA, setup wizard, RBAC), setup/login/workspace screens | **done** |
 | **1 — Core ticketing MVP** | Clients/contacts/tickets, email conversations, portal, SLAs, time tracking, themes, magic links, rules engine, attachments | **done** (all 18 rows) |
-| **2 — API + MCP + integrations** | REST v1 (OpenAPI), webhooks, MCP server, M365 mail, UniFi Talk, BookStack, Tactical RMM | in progress (REST v1 + MCP + M365 mail live) |
+| **2 — API + integrations** | REST v1 (OpenAPI), webhooks, M365 mail, UniFi Talk, BookStack, Tactical RMM | in progress (REST v1 + webhooks + M365 mail live) |
 | **3 — Power features** | Assets, reports, SSO (OIDC/SAML), notification streams, CSAT, osTickets importer | planned |
 | **4 — Productization** | License decision, docs site, demo instance, Helm — deliberately last | deferred |
 
@@ -152,19 +154,18 @@ tus uploads + S3) all shipped — Phase 1 is complete (all 18 plan rows).
 **Phase 2 row 1 is live:** the public REST API is open to scoped API keys
 (`Bearer kip_...`; a key acts as its creating user, so full RBAC + client
 scoping apply and a key never elevates), the OpenAPI 3.1 spec is served at
-`/api/openapi.json` generated from the shared Zod schemas, and the MCP
-server (7 tools over stdio + streamable HTTP) dogfoods the REST API with
-the same keys. The rest of Phase 2 — M365 mail, webhooks, integrations —
-is next.
+`/v1/openapi.json` generated from the shared Zod schemas, and signed
+webhooks (outbound deliveries + NMS inbound alerts) are live. M365 mail and
+the integration providers are next.
 
-Phase 0 (monorepo, CI/CD + GHCR images, schema + auth with TOTP MFA,
-setup wizard, RBAC, theme system) is complete — see the rolling build state
-in [docs/STATUS.md](docs/STATUS.md) for the full detail.
+Phase 0 (single-app scaffold, CI/CD + GHCR images, schema + auth with TOTP
+MFA, setup wizard, RBAC, theme system) is complete — see the rolling build
+state in [docs/STATUS.md](docs/STATUS.md) for the full detail.
 
 ## More
 
 - **Full plan & roadmap:** [docs/PLAN.md](docs/PLAN.md)
 - **Contributing / agent instructions:** [AGENTS.md](AGENTS.md)
 - **CI/CD:** `CI` runs lint + typecheck + tests on every push/PR; `Images`
-  builds and pushes `ghcr.io/kulik-labs-development/kipple/{api,worker,mcp}`
-  on `main` and `v*` tags — the Portainer stack pulls those.
+  builds and pushes `ghcr.io/kulik-labs-development/kipple/app` on `main`
+  and `v*` tags — the Portainer stack pulls that.

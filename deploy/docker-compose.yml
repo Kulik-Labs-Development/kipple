@@ -1,11 +1,16 @@
 # Kipple — single-host stack, Mode A: direct on the host.
 #
-# This is the default deploy: the API is published on the host
-# (API_PORT, default 3000) so the stack is reachable immediately after
+# This is the default deploy: the app is published on the host (API_PORT,
+# default 3000) so the stack is reachable immediately after
 # `docker compose up -d` — the first visit runs the setup wizard. Hosts
-# with an existing Caddy/Traefik/nginx can still point it at api:3000 via
+# with an existing Caddy/Traefik/nginx can still point it at app:3000 via
 # the stack network (kipple_default), or deploy docker-compose.proxy.yml
 # instead (same core + bundled Caddy, auto-HTTPS).
+#
+# One app container serves everything: the UI, the /v1 REST API, and the
+# in-process background (SLA/hold ticks, due outbox/webhook-delivery
+# sweeps, IMAP ingest). There is no worker container and no Redis — the
+# DB rows are the queues.
 #
 # Both files are self-contained on purpose: Portainer CE accepts a single
 # compose file per stack (web editor / upload), so keep the core services
@@ -48,24 +53,14 @@ services:
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  api:
-    image: ghcr.io/kulik-labs-development/kipple/api:${KIPPLE_TAG:-latest}
+  app:
+    image: ghcr.io/kulik-labs-development/kipple/app:${KIPPLE_TAG:-latest}
     restart: unless-stopped
     environment:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
       TRUST_PROXY: ${TRUST_PROXY:-false}
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET is required (openssl rand -base64 32)}
       DATABASE_URL: ${DATABASE_URL:-postgres://kipple:kipple@db:5432/kipple}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       STORAGE_DIR: ${STORAGE_DIR:-/app/storage}
       ATTACHMENT_MAX_MB: ${ATTACHMENT_MAX_MB:-25}
       PORT: "3000"
@@ -79,36 +74,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 20s
-
-  worker:
-    image: ghcr.io/kulik-labs-development/kipple/worker:${KIPPLE_TAG:-latest}
-    restart: unless-stopped
-    environment:
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
-      DATABASE_URL: ${DATABASE_URL:-postgres://kipple:kipple@db:5432/kipple}
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    # Process liveness only: the worker has no HTTP endpoint yet. Replace with
-    # a real health check when the email pipeline adds one.
-    # /proc/1/comm instead of `ps -o comm= -p 1`: the image is node:alpine
-    # (BusyBox), whose ps does not support -p — the old check failed every
-    # interval and the worker read permanently unhealthy.
-    healthcheck:
-      test: ["CMD-SHELL", "grep -q node /proc/1/comm"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
 
   # Dev helpers (local email capture + DB browser). Enable with
   # `--profile dev` (CLI) or COMPOSE_PROFILES=dev (Portainer stack env var).

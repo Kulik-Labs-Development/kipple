@@ -122,46 +122,52 @@ same context.
 
 ## Repository layout
 
+One SvelteKit app at the repo top level IS the whole product (the old
+Fastify/React monorepo was folded in and deleted — see STATUS 2026-12-03):
+
 ```
 kipple/
-  apps/
-    api/        Fastify REST API (TypeScript, Drizzle ORM, PostgreSQL)
-    worker/     Background jobs (email ingest, SLA ticks, webhooks) — BullMQ/Redis
-    web/        React + Vite SPA: agent workspace and client portal
-    mcp/        MCP server (stdio + streamable HTTP)
-  packages/
-    shared/     Zod schemas, types, constants shared by all apps
-    ui/         Shared React components + design tokens
-    mail/       Email parsing/threading helpers (imapflow, mailparser)
-  docker/       Dockerfiles (api, worker, mcp)
-  deploy/       docker-compose.yml (BYO proxy), docker-compose.proxy.yml
-                (bundled Caddy), Caddyfile, .env.example
-  docs/         PLAN.md (design), STATUS.md (rolling build state), DEPLOYMENT.md
-  .github/      CI (lint/typecheck/test) + image builds to GHCR
-  logos/        Brand assets
+  src/
+    routes/       UI pages at the root (/login, /, /tickets/[id]) + API server
+                  routes under /v1/** (per-endpoint +server.ts) + /healthz
+    lib/          domain code: db/ (drizzle schema + migrations), access.ts,
+                  sla.ts, holds.ts, jobs.ts (in-process scheduler + IMAP ear),
+                  shared/ (Zod schemas, types, constants), mail/ (parsing,
+                  threading, SMTP/M365 providers, imapflow), ui/ (themes)
+    hooks.server.ts   boot (migrations + better-auth + background) + /v1 gate
+  drizzle/        migrations (auto-run on first request, watermark)
+  test/           e2e parity suite (vitest, serial, own DB)
+  deploy/         docker-compose.yml (BYO proxy), docker-compose.proxy.yml
+                  (bundled Caddy), Caddyfile, .env.example
+  docs/           PLAN.md (design), STATUS.md (rolling build state), DEPLOYMENT.md
+  .github/        CI (lint/typecheck/test) + image build to GHCR
+  logos/          Brand assets
 ```
+
+There is no worker process and no Redis: the background (SLA/hold ticks,
+due outbox/webhook-delivery sweeps, IMAP ingest) runs in-process from
+hooks.server.ts (`!building`-guarded, `src/lib/jobs.ts`). The DB rows are
+the queues; `attempts`/`next_try_at` are the retry state.
 
 ## Setup commands
 
-pnpm + Turborepo monorepo:
+Single pnpm package (no workspace, no turbo):
 
 ```sh
-pnpm install                 # install all workspace deps
-pnpm dev                     # run api + web + worker in dev (Docker for Postgres/Redis)
-pnpm --filter @kipple/api dev
-pnpm --filter @kipple/web dev
-docker compose -f deploy/docker-compose.yml up -d db redis mailpit   # dev data stores; Mailpit = local SMTP/IMAP
+pnpm install                 # install deps
+pnpm dev                     # run the app in dev (Docker for Postgres)
+docker compose -f deploy/docker-compose.yml up -d db mailpit   # dev data stores; Mailpit = local SMTP/IMAP
 ```
 
 ## Build / lint / test
 
 ```sh
-pnpm lint                    # ESLint across all workspaces
-pnpm typecheck               # tsc --noEmit across all workspaces
-pnpm test                    # Vitest across all workspaces
-pnpm test -- --filter @kipple/api -t "name"   # single test
-pnpm build                   # production builds
-docker compose build         # rebuild images
+pnpm lint                    # ESLint
+pnpm typecheck               # svelte-kit sync + tsc --noEmit
+pnpm test                    # Vitest (serial e2e parity suite, needs Postgres)
+pnpm test -t "name"          # single test
+pnpm build                   # production build (adapter-node → build/index.js)
+docker compose build         # rebuild the image
 ```
 
 A change is not done until `pnpm lint && pnpm typecheck && pnpm test` pass.
@@ -171,21 +177,21 @@ Add or update tests for the code you change, even if nobody asked.
 
 - TypeScript strict mode everywhere; no `any` without an explicit `// why:` comment
 - Single quotes, no semicolons, trailing commas (enforced by ESLint/Prettier)
-- Zod schemas in `packages/shared` are the single source of truth; API route
+- Zod schemas in  are the single source of truth; API route
   handlers validate request/response bodies against them and the OpenAPI spec
   is generated from them
 - Drizzle ORM for all SQL; no raw queries except migrations
 - Functional style, small exported functions; no barrel-file god-exports
-- Design tokens live in `packages/ui`; the agent app defaults to the
+- Design tokens live in `src/lib/ui`; the agent app defaults to the
   monospace "Console" theme and the client portal to a sans-serif theme.
-  A theme is one CSS file in `packages/ui/themes/` overriding the semantic
+  A theme is one CSS file in  overriding the semantic
   token set (`--color-ink/panel/line/fg/dim/accent/ok/warn/danger`,
   `--font-app/mono/sans`, `--radius-app`) under `data-theme`/`data-mode` on
   `<html>`; theme ids are registered in `@kipple/shared` (`THEMES`) and a
   test keeps the registry and CSS files in sync. New theme = one CSS file +
   one registry entry. Components use only semantic utilities (`bg-ink`,
   `text-fg`, `border-line`, `text-accent`) — never raw color values
-- Errors: throw typed domain errors from `packages/shared`, mapped to HTTP
+- Errors: throw typed domain errors from , mapped to HTTP
   status codes by a single API error handler
 - No console.log — use the pino logger from the api/worker bootstrap
 
@@ -210,14 +216,14 @@ Add or update tests for the code you change, even if nobody asked.
 - Never mutate email-derived data without idempotency keys (Message-ID).
 - Thread matching order: Message-ID/References -> ticket alias (the +tag in
   the To header, e.g. `support+1042@`) -> subject tag -> contact fallback.
-  All logic lives in `packages/mail`, covered by unit tests with fixture
+  All logic lives in , covered by unit tests with fixture
   `.eml` files.
 - Ticket aliases are plus-addressed (`support+{ticket}@yourdomain.com`); no
   subdomains or catch-alls. All outbound public replies set `Reply-To` to
   the ticket alias so client replies route back into the system.
 - Never log full email bodies or message IDs containing secrets; log metadata only.
 - ALL outbound email goes through the provider queue + `email_outbox` log
-  (see PLAN.md §5b) — never direct SMTP calls outside `packages/mail`
+  (see PLAN.md §5b) — never direct SMTP calls outside 
   provider code. Providers: generic SMTP, Microsoft 365 OAuth2 (M365 has no
   basic-auth SMTP), Google Workspace.
 - Uploads target chunked (~5–10MB, tus-compatible) transport so they
