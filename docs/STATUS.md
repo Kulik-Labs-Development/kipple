@@ -322,9 +322,21 @@ size — sanitized HTML in the web timeline, plain-text email egress.
   feeding `processInboundMessage` directly; mail stays unread until the core acks,
   message_id unique = idempotency). BullMQ/Redis are out of the app entirely — retry
   state lives in the DB (`attempts`/`next_try_at`), the outbox/delivery rows ARE the
-  queues. The API route wave migration (catch-all → per-endpoint server routes) is in
-  flight on this branch; the /v1 surface stays 113:113 with the old /api until the
-  wave is done and apps/api is deleted.
+  queues. The API route wave migration (catch-all → per-endpoint server routes)
+  has LANDED on this branch: the M1 catch-all `src/routes/v1/[...api]/+server.ts`
+  is gone, and every endpoint is a real SvelteKit server route under
+  `src/routes/v1/**` (77 route dirs for 114 entries, one thin
+  `handlerFor(pattern)` in `src/lib/endpoints.ts` dispatching through the same
+  unified table the inject harness drives, so the compat contract — the 415 pin,
+  the house empty-JSON-body 400, the KippleError mapping — keeps one owner;
+  `entryFor` in `compat/http.ts` is the exact method+pattern lookup and the
+  now-unused `mountEndpoint` helper is deleted). The census is **114:114** with
+  the old /api ({GET:40, POST:46, PATCH:12, DELETE:15, OPTIONS:1}): the guide's
+  113/39-GET figure had missed the vendor inbound-webhook POST the old app
+  registered in an encapsulated scope — the census tool sees it, so 114 is the
+  authoritative parity. Unknown /v1 paths now 404 in SvelteKit's default shape
+  (the catch-all's house JSON 404 is gone); `/v1/auth` + `/healthz` unchanged.
+  Full gate green at every push (lint+typecheck+test+build, full log read).
 
 
 - **2026-12-03 (SvelteKit port — MILESTONE 2: UI shell + auth + the ticket workflow)** —

@@ -5,8 +5,9 @@
 // Each ported route module still exports `register*(app)`, where `app` is a
 // small route table (get/post/patch/delete/options) mirroring the fastify
 // registration surface the handlers were written against. Two consumers:
-//   1. `mount()` (used by src/routes/v1/**/+server.ts) turns the table
-//      entries into SvelteKit request handlers — the production path.
+//   1. `$lib/endpoints` (`handlerFor`, used by the per-endpoint
+//      src/routes/v1/**/+server.ts routes) turns the table entries into
+//      SvelteKit request handlers — the production path.
 //   2. `compat/inject.ts` (the test harness) is a drop-in stand-in for
 //      fastify's `app.inject()` that the ported parity suite drives.
 //
@@ -83,7 +84,7 @@ export interface RouteTable {
 	entries: RouteEntry[];
 }
 
-/** The SvelteKit request event, structurally (mount() consumes this; the
+/** The SvelteKit request event, structurally (handlerFor consumes this; the
  *  inject harness builds it). */
 export interface KitLikeEvent {
 	request: Request;
@@ -175,6 +176,17 @@ export function findEntry(table: RouteTable, method: string, path: string): Rout
 	for (const entry of table.entries) {
 		if (entry.method !== wanted && !(wanted === 'HEAD' && entry.method === 'GET')) continue;
 		if (entry.regex.test(path)) return entry;
+	}
+	return null;
+}
+
+/** Exact-match lookup of one route table entry by method + pattern — the
+ *  per-endpoint +server.ts routes each pin a single pattern, so no regex
+ *  traversal is needed here. */
+export function entryFor(table: RouteTable, method: string, pattern: string): RouteEntry | null {
+	const wanted = method.toUpperCase();
+	for (const entry of table.entries) {
+		if (entry.method === wanted && entry.pattern === pattern) return entry;
 	}
 	return null;
 }
@@ -353,68 +365,4 @@ export function errorResponse(error: unknown): Response {
 		status: 500,
 		headers: { 'content-type': 'application/json; charset=utf-8' }
 	});
-}
-
-/** Turn one route table entry into a SvelteKit request handler.
- *
- * Each per-endpoint +server.ts mounts exactly one pattern of one domain's
- * table. The register functions are async by signature, so the table is
- * built lazily on the first request (memoized per module) rather than at
- * import time. Methods the entry does not define 405 (house shape). */
-export function mountEndpoint(
-	pattern: string,
-	register: (app: RouteTable) => void | Promise<void>
-): Record<string, (event: KitLikeEvent) => Promise<Response>> {
-	type Handler = (event: KitLikeEvent) => Promise<Response>;
-	let handlers: Promise<Record<string, Handler>> | null = null;
-	const ensure = (): Promise<Record<string, Handler>> => {
-		if (!handlers) {
-			handlers = (async () => {
-				const table = createTable();
-				await register(table);
-				const picked: Record<string, Handler> = {};
-				for (const entry of table.entries) {
-					if (entry.pattern !== pattern) continue;
-					picked[entry.method] = async (event) => {
-						const reply = new CompatReply();
-						const request = await buildCompatRequest(event, entry);
-						try {
-							const result = await entry.handler(request, reply);
-							return toResponse(reply, result);
-						} catch (error) {
-							if (error instanceof BodyError) {
-								return new Response(JSON.stringify(error.errorBody), {
-									status: error.status,
-									headers: { 'content-type': 'application/json; charset=utf-8' }
-								});
-							}
-							return errorResponse(error);
-						}
-					};
-				}
-				return picked;
-			})();
-		}
-		return handlers;
-	};
-	const make = (method: Method) => async (event: KitLikeEvent) => {
-		const h = (await ensure())[method];
-		if (!h) {
-			return new Response(
-				JSON.stringify({ error: 'method_not_allowed', message: 'method not allowed' }),
-				{
-					status: 405,
-					headers: { 'content-type': 'application/json; charset=utf-8' }
-				}
-			);
-		}
-		return h(event);
-	};
-	return {
-		GET: make('GET'),
-		POST: make('POST'),
-		PATCH: make('PATCH'),
-		DELETE: make('DELETE'),
-		OPTIONS: make('OPTIONS')
-	};
 }
