@@ -1,15 +1,28 @@
 import type { PageServerLoadEvent } from './$types';
 import { redirect } from '@sveltejs/kit';
 
-import { makeApi } from '$lib/api-client';
+import { makeApi, type StaffRow } from '$lib/api-client';
 
-// Ticket list (the workspace home). The API scopes by role: staff see every
-// ticket in their scope, contacts see their own (minus deleted).
+// Queue home (the workspace). The list is the FULL scope-filtered set
+// (the API's client-scope is applied server-side); the rail's live
+// counts are derived from it (the /v1 surface has no count endpoint).
+// Staff-only extras (the assignee names, the SLA flag) are skipped for
+// contact sessions — /v1/users is staff-only by design.
 export async function load(event: PageServerLoadEvent) {
-	const { me } = await event.parent();
-	if (!me) throw redirect(303, '/login');
-	const active = event.url.searchParams.get('status') ?? 'all';
-	const client = makeApi(event.fetch);
-	const tickets = await client.tickets(active !== 'all' ? { status: active } : undefined);
-	return { tickets, active };
+const { me } = await event.parent();
+if (!me) throw redirect(303, '/login');
+const client = makeApi(event.fetch);
+const isStaff = me.user.role !== 'contact';
+const [tickets, clients, staff, sla] = await Promise.all([
+client.tickets(),
+client.clients(),
+isStaff ? client.staff() : Promise.resolve([] as StaffRow[]),
+isStaff ? client.slaConfig().catch(() => null) : Promise.resolve(null)
+]);
+return {
+tickets,
+clients,
+staff,
+slaEnabled: sla?.enabled ?? false
+};
 }

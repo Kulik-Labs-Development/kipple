@@ -34,6 +34,7 @@
 	}
 </script>
 
+<div class="page">
 <a class="back" href="/">← all tickets</a>
 <div class="detail-head">
 	<h1>#{ticket.number} — {ticket.subject}</h1>
@@ -78,3 +79,4 @@
 	</div>
 	{#if error}<p class="err">{error}</p>{/if}
 </form>
+</div>
