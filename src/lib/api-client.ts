@@ -25,6 +25,7 @@ export interface SessionUser {
 	role: string;
 	image: string | null;
 	mfaRequired: boolean;
+	presence: string | null;
 }
 
 export interface MeResponse {
@@ -50,6 +51,41 @@ export interface TicketRow {
 	tags: string[];
 	createdAt: string;
 	updatedAt: string;
+	// staff-only view fields (the API strips them from contact responses);
+	// optional so the same interface types both surfaces
+	alias?: string | null;
+	holdOn?: string | null;
+	slaPolicyId?: string | null;
+	slaResponseDueAt?: string | null;
+	slaResolveDueAt?: string | null;
+	slaResponseState?: string | null;
+	slaResolveState?: string | null;
+}
+
+export interface ClientRow {
+	id: string;
+	name: string;
+	domain: string | null;
+}
+
+export interface StaffRow {
+	id: string;
+	name: string;
+	email: string;
+	role: string;
+	presence: string | null;
+	clientId: string | null;
+	clientName: string | null;
+}
+
+export interface NotificationRow {
+	id: string;
+	userId: string;
+	event: string;
+	ticketId: string | null;
+	message: string;
+	read: boolean;
+	createdAt: string;
 }
 
 export interface AttachmentView {
@@ -79,12 +115,41 @@ export interface TicketDetail extends TicketRow {
 
 export interface KippleApi {
 	me(): Promise<MeResponse | null>;
-	tickets(params?: { status?: string }): Promise<TicketRow[]>;
+	// Query params mirror the /v1/tickets list filters (AND-combined
+	// server-side); empty values are omitted from the query string.
+	tickets(params?: {
+		status?: string;
+		priority?: string;
+		clientId?: string;
+		assignedTo?: string;
+		q?: string;
+	}): Promise<TicketRow[]>;
 	ticket(id: string): Promise<TicketDetail>;
 	addUpdate(id: string, kind: 'public' | 'internal', body: string): Promise<unknown>;
+	clients(): Promise<ClientRow[]>;
+	staff(): Promise<StaffRow[]>;
+	notificationCount(): Promise<{ unread: number }>;
+	listNotifications(limit?: number): Promise<NotificationRow[]>;
+	markNotificationsRead(body: {
+		ids?: string[];
+		all?: boolean;
+	}): Promise<{ updated: number; unread: number }>;
+	createTicket(body: {
+		clientId: string;
+		subject: string;
+		priority?: TicketPriority;
+		tags?: string[];
+		body?: string;
+	}): Promise<TicketRow>;
+	setPresence(presence: string): Promise<{ presence: string }>;
+	slaConfig(): Promise<{ enabled: boolean; businessHours?: unknown; policies?: unknown }>;
 	signIn(email: string, password: string): Promise<unknown>;
 	signOut(): Promise<unknown>;
-	savePreferences(body: { theme?: string | null; colorMode: ColorMode }): Promise<unknown>;
+	// theme and colorMode are each optional (the API requires at least one)
+	savePreferences(body: {
+		theme?: string | null;
+		colorMode?: ColorMode;
+	}): Promise<unknown>;
 }
 
 export function makeApi(fetcher: Fetcher): KippleApi {
@@ -115,12 +180,42 @@ export function makeApi(fetcher: Fetcher): KippleApi {
 			}
 		},
 		tickets: (params) => {
-			const status = params?.status;
-			return request<TicketRow[]>(
-				status ? `/v1/tickets?status=${encodeURIComponent(status)}` : '/v1/tickets'
-			);
+			const query = new URLSearchParams();
+			if (params?.status) query.set('status', params.status);
+			if (params?.priority) query.set('priority', params.priority);
+			if (params?.clientId) query.set('clientId', params.clientId);
+			if (params?.assignedTo) query.set('assignedTo', params.assignedTo);
+			if (params?.q) query.set('q', params.q);
+			const qs = query.toString();
+			return request<TicketRow[]>(qs ? `/v1/tickets?${qs}` : '/v1/tickets');
 		},
 		ticket: (id) => request<TicketDetail>(`/v1/tickets/${encodeURIComponent(id)}`),
+		clients: () => request<ClientRow[]>('/v1/clients'),
+		staff: () => request<StaffRow[]>('/v1/users'),
+		notificationCount: () => request<{ unread: number }>('/v1/notifications/count'),
+		listNotifications: (limit) =>
+			request<NotificationRow[]>(
+				limit ? `/v1/notifications?limit=${limit}` : '/v1/notifications'
+			),
+		markNotificationsRead: (body) =>
+			request<{ updated: number; unread: number }>('/v1/notifications/read', {
+				method: 'POST',
+				body: JSON.stringify(body)
+			}),
+		createTicket: (body) =>
+			request<TicketRow>('/v1/tickets', {
+				method: 'POST',
+				body: JSON.stringify(body)
+			}),
+		setPresence: (presence) =>
+			request<{ presence: string }>('/v1/me/presence', {
+				method: 'PATCH',
+				body: JSON.stringify({ presence })
+			}),
+		slaConfig: () =>
+			request<{ enabled: boolean; businessHours?: unknown; policies?: unknown }>(
+				'/v1/sla/config'
+			),
 		addUpdate: (id, kind, body) =>
 			request(`/v1/tickets/${encodeURIComponent(id)}/updates`, {
 				method: 'POST',
