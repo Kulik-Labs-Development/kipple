@@ -268,13 +268,14 @@
 			instanceName={me.instanceName}
 			userEmail={me.user.email}
 		/>
-		{#if showNewTicket}
-			<NewTicket
-				clients={clients}
-				onclose={() => (showNewTicket = false)}
-				oncreated={(id) => void onTicketCreated(id)}
-			/>
-		{/if}
+	</div>
+	{#if showNewTicket}
+		<NewTicket
+			clients={clients}
+			onclose={() => (showNewTicket = false)}
+			oncreated={(id) => void onTicketCreated(id)}
+		/>
+	{/if}
 	{/if}
 {:else}
 	{@render children()}
