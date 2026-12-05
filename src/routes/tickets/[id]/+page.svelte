@@ -56,7 +56,7 @@
 				<span>{update.authorName ?? 'unknown'}</span>
 				<time>{formatDateTime(update.createdAt)}</time>
 			</div>
-			<div class="rich-text">@html update.body</div>
+			<div class="rich-text">{update.body}</div>
 		</div>
 	{/each}
 	{#if ticket.updates.length === 0}<p class="empty">No updates yet.</p>{/if}

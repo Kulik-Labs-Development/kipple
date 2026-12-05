@@ -1205,11 +1205,12 @@ display: inline-flex;
 	cursor: default;
 }
 
-/* Rich text (update bodies rendered from stored HTML) ------------------ */
+/* Rich text (update bodies, plain text rendered escaped) -------------- */
 
 .rich-text {
 	font-size: 0.875rem;
 	line-height: 1.5;
+	white-space: pre-line;
 }
 
 .rich-text p {
