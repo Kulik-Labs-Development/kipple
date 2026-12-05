@@ -304,6 +304,48 @@ size — sanitized HTML in the web timeline, plain-text email egress.
 | 18 | Attachments v2: chunked (tus) uploads + S3 adapter + editable MIME allowlist + superuser upload settings (PLAN §6b) | done |
 
 ## Recent sessions
+- **2026-12-05 (frame port — the legacy staff UI frame on the SvelteKit shell, folded into PR #161)** —
+  The M2 shell now carries the frame the re-architecture dropped. **Topbar:**
+  wordmark + WORKSPACE label, the underline search (the `/` shortcut focuses
+  it; the filter narrows subject within the rail selection, client-side —
+  legacy behavior), the notification bell (30s poll of `GET /v1/notifications`
+  + `/count`, unread badge + one-shot wiggle on arrival, mark-all-read,
+  click-through marks the item read and opens the ticket), + NEW TICKET
+  (modal: client / priority / subject / tags / message → `POST /v1/tickets`,
+  then invalidate + jump to the created ticket), the color-mode toggle
+  (unchanged), and the user avatar chip (uploaded image via
+  `GET /v1/me/avatar`, degrading to initials) with the legacy profile menu
+  (theme — 'default' = company setting + the agent-surface themes →
+  `PATCH /v1/preferences` + reload; self-service presence →
+  `PATCH /v1/me/presence`, kept live by the SSE presence frames; sign out).
+  **Queue home = the legacy queue pane:** a 220px filter rail (STATUS group
+  + assigned-to-me + CLIENTS group) with LIVE counts derived from the full
+  scope-filtered list (the /v1 surface has no count endpoint — legacy
+  behavior; the API list is capped at its own 200-row limit), ticket cards
+  (LED / status / number / subject / updated age, client row, the
+  assignee / priority / SLA / opened strip), a head with the visible-set
+  count + overdue badge (active tickets on a breached SLA line) and the
+  legacy sort cycle (last replied recent/oldest, opened oldest). The rail
+  selection is URL-driven (`?status=` / `?client=` / `?mine=1`) so deep
+  links survive refresh. **Bottom status bar** (legacy footer): GitHub
+  project link + version, the live presence readout, the instance name,
+  the signed-in user's email. Data comes only from existing /v1 endpoints:
+  the ticket-list filters (`status` / `priority` / `clientId` / `assignedTo`
+  / `q`, AND-combined server-side) are the query surface the frame issues,
+  plus clients / users / notifications / SLA config / presence. Contacts
+  skip the staff-only extras at load (staff names + the SLA flag; those
+  endpoints are staff-only by design). **Skipped (flagged):** the active-
+  timer chip + `T` shortcut (time tracking is outside the frame list), the
+  superuser settings drawer / system panels (not in the frame list), and
+  SLA countdowns in the queue (the card shows the state line only). Tests:
+  a `queue.ts` unit suite (counts, rail filtering, sort, SLA state, overdue,
+  display helpers), the api-client frame-surface suite (fake fetcher + real
+  `Response` objects), and a new client-scoping e2e pinning the exact
+  queries the frame issues (staff AND-filters, a contact's `clientId`/`q`
+  scoping, deleted exclusion even under an explicit status filter,
+  `assignedTo` narrowing, staff-only reference endpoints 403 for
+  contacts). Gate green (lint+typecheck+test+build, full log read).
+
 - **2026-12-04 (adversarial review round 1 — PR #161)** — six findings
   verified against the live built app; four fixed: the compat dispatcher now
   runs the body read inside its error guard (malformed JSON / unsupported

@@ -97,3 +97,90 @@ describe('api-client (the /v1 dogfood glue)', () => {
 		expect(new Headers(call.init?.headers).get('content-type')).toBe('application/json');
 	});
 });
+
+describe('api-client (the frame query surface)', () => {
+	it('tickets() builds the full filter query (status, priority, clientId, assignedTo, q)', async () => {
+		const { fetcher, calls } = fetcherOf([{ body: '[]' }]);
+		await makeApi(fetcher).tickets({
+			status: 'open',
+			priority: 'urgent',
+			clientId: 'c1',
+			assignedTo: 'u1',
+			q: 'printer'
+		});
+		const [call] = calls;
+		expect(call.path).toBe(
+			'/v1/tickets?status=open&priority=urgent&clientId=c1&assignedTo=u1&q=printer'
+		);
+	});
+
+	it('tickets() omits empty filters and URL-encodes values', async () => {
+		const { fetcher, calls } = fetcherOf([{ body: '[]' }, { body: '[]' }]);
+		const api = makeApi(fetcher);
+		await api.tickets({ status: 'hold', q: '' });
+		await api.tickets({ q: 'a b + c&d' });
+		expect(calls[0].path).toBe('/v1/tickets?status=hold');
+		expect(calls[1].path).toBe('/v1/tickets?q=a%20b%20%2B%20c%26d');
+	});
+
+	it('clients() and staff() read the frame reference data', async () => {
+		const { fetcher, calls } = fetcherOf([{ body: '[]' }, { body: '[]' }]);
+		const api = makeApi(fetcher);
+		await api.clients();
+		await api.staff();
+		expect(calls.map((c) => c.path)).toEqual(['/v1/clients', '/v1/users']);
+	});
+
+	it('the notification bell reads count + list and marks read', async () => {
+		const { fetcher, calls } = fetcherOf([{ body: '{}' }, { body: '[]' }, { body: '{}' }]);
+		const api = makeApi(fetcher);
+		await api.notificationCount();
+		await api.listNotifications(30);
+		await api.markNotificationsRead({ all: true });
+		expect(calls.map((c) => c.path)).toEqual([
+			'/v1/notifications/count',
+			'/v1/notifications?limit=30',
+			'/v1/notifications/read'
+		]);
+		expect(calls[2].init?.method).toBe('POST');
+		expect(calls[2].init?.body).toBe(JSON.stringify({ all: true }));
+	});
+
+	it('createTicket posts the house JSON shape', async () => {
+		const { fetcher, calls } = fetcherOf([{ body: '{}' }]);
+		await makeApi(fetcher).createTicket({
+			clientId: 'c1',
+			subject: 'Printer is on fire',
+			priority: 'high',
+			tags: ['printer'],
+			body: 'please help'
+		});
+		const [call] = calls;
+		expect(call.path).toBe('/v1/tickets');
+		expect(call.init?.method).toBe('POST');
+		expect(call.init?.body).toBe(
+			JSON.stringify({
+				clientId: 'c1',
+				subject: 'Printer is on fire',
+				priority: 'high',
+				tags: ['printer'],
+				body: 'please help'
+			})
+		);
+	});
+
+	it('setPresence PATCHes /v1/me/presence with the house shape', async () => {
+		const { fetcher, calls } = fetcherOf([{ body: '{}' }]);
+		await makeApi(fetcher).setPresence('away');
+		const [call] = calls;
+		expect(call.path).toBe('/v1/me/presence');
+		expect(call.init?.method).toBe('PATCH');
+		expect(call.init?.body).toBe(JSON.stringify({ presence: 'away' }));
+	});
+
+	it('slaConfig() reads /v1/sla/config', async () => {
+		const { fetcher, calls } = fetcherOf([{ body: '{"enabled":false}' }]);
+		await expect(makeApi(fetcher).slaConfig()).resolves.toEqual({ enabled: false });
+		expect(calls[0].path).toBe('/v1/sla/config');
+	});
+});
