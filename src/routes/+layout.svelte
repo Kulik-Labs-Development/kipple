@@ -7,6 +7,7 @@
 
 	import NewTicket from '$lib/components/NewTicket.svelte';
 	import NotificationBell from '$lib/components/NotificationBell.svelte';
+	import Statusbar from '$lib/components/Statusbar.svelte';
 	import { api, type ClientRow } from '$lib/api-client';
 	import {
 		initialsOf,
@@ -262,6 +263,11 @@
 				{@render children()}
 			</main>
 		</div>
+		<Statusbar
+			presence={presence}
+			instanceName={me.instanceName}
+			userEmail={me.user.email}
+		/>
 		{#if showNewTicket}
 			<NewTicket
 				clients={clients}
