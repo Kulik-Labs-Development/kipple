@@ -102,7 +102,7 @@ import { agentThemes } from '$lib/shared/themes';
 			if (stored) applyTheme(stored);
 		}
 		if (!isStaff) return;
-		const source = new EventSource('/events');
+		const source = new EventSource('/v1/events');
 		source.addEventListener('hello', () => {
 			online = true;
 		});
