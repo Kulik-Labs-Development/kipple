@@ -53,7 +53,7 @@ async function wipe() {
 	await db.delete(settings);
 }
 
-describe('queue query scoping (the frame's /v1/tickets filters)', () => {
+describe('queue query scoping (the frame /v1/tickets filters)', () => {
 	let app: App;
 	let staffCookie: string;
 	let contactCookie: string;

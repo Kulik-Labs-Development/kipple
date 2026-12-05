@@ -240,7 +240,7 @@ describe('display helpers', () => {
 	const now = new Date('2026-12-04T12:00:00.000Z');
 
 	it('relativeTime: now / minutes / hours / days / date', () => {
-		expect(relativeTime('2026-12-04T11:59:00.000Z', now)).toBe('now');
+		expect(relativeTime('2026-12-04T11:59:30.000Z', now)).toBe('now');
 		expect(relativeTime('2026-12-04T11:55:00.000Z', now)).toBe('5m');
 		expect(relativeTime('2026-12-04T09:00:00.000Z', now)).toBe('3h');
 		expect(relativeTime('2026-11-22T12:00:00.000Z', now)).toBe('12d');

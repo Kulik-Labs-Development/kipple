@@ -16,7 +16,10 @@
 		type Presence
 	} from '$lib/queue';
 	import type { ColorMode, ThemeId } from '$lib/shared';
-	import { agentThemes } from '$lib/shared';
+	// the themes subpath, NOT the $lib/shared barrel: the barrel re-exports the
+// node:crypto modules (apiKeys, crypto), which the browser build rejects
+// (the legacy @kipple/shared/themes subpath rule, kept across the fold-in)
+import { agentThemes } from '$lib/shared/themes';
 	import { applyTheme, readStoredTheme, watchSystemScheme } from '$lib/theme';
 
 	let { data, children }: { data: PageData; children: Snippet } = $props();
@@ -275,7 +278,6 @@
 			onclose={() => (showNewTicket = false)}
 			oncreated={(id) => void onTicketCreated(id)}
 		/>
-	{/if}
 	{/if}
 {:else}
 	{@render children()}

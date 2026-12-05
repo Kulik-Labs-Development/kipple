@@ -120,7 +120,9 @@ describe('api-client (the frame query surface)', () => {
 		await api.tickets({ status: 'hold', q: '' });
 		await api.tickets({ q: 'a b + c&d' });
 		expect(calls[0].path).toBe('/v1/tickets?status=hold');
-		expect(calls[1].path).toBe('/v1/tickets?q=a%20b%20%2B%20c%26d');
+		// URLSearchParams uses form-encoding: spaces become '+' (both
+		// '+' and '%20' decode to a space on the server's query parse)
+		expect(calls[1].path).toBe('/v1/tickets?q=a+b+%2B+c%26d');
 	});
 
 	it('clients() and staff() read the frame reference data', async () => {

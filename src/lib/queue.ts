@@ -43,6 +43,7 @@ export interface QueueTicket {
 	status: string;
 	priority: string;
 	assignedTo: string | null;
+	tags: string[];
 	createdAt: string;
 	updatedAt: string;
 	slaResponseDueAt?: string | null;
