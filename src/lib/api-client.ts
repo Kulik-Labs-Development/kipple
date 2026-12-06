@@ -471,6 +471,20 @@ export interface KippleApi {
 	uploadAvatar(file: File): Promise<{ image: string }>;
 	deleteAvatar(): Promise<{ image: null }>;
 	setMagicLink(enabled: boolean): Promise<{ enabled: boolean }>;
+requestMagicLink(email: string, callbackURL?: string): Promise<{ status: boolean }>;
+portalBranding(email: string): Promise<{
+clientName: string | null;
+logoUrl: string | null;
+selfRegister: boolean
+}>;
+selfRegister(email: string, name: string): Promise<{ status: boolean }>;
+setupStatus(): Promise<{ setupRequired: boolean }>;
+setup(body: {
+instanceName: string;
+ownerName: string;
+ownerEmail: string;
+password: string
+}): Promise<unknown>;
 	// --- settings (R-02): instance -------------------------------------------
 	instanceDefaults(): Promise<InstanceDefaultsView>;
 	patchInstanceDefaults(body: {
@@ -683,6 +697,24 @@ export function makeApi(fetcher: Fetcher): KippleApi {
 				body: JSON.stringify({ email, password, callbackURL: '/' })
 			}),
 		signOut: () => request('/v1/auth/sign-out', { method: 'POST' }),
+requestMagicLink: (email, callbackURL) =>
+request('/v1/auth/sign-in/magic-link', {
+method: 'POST',
+body: JSON.stringify({ email, callbackURL: callbackURL ?? '/' })
+}),
+portalBranding: (email) =>
+request('/v1/portal/branding', {
+method: 'POST',
+body: JSON.stringify({ email })
+}),
+selfRegister: (email, name) =>
+request('/v1/portal/self-register', {
+method: 'POST',
+body: JSON.stringify({ email, name })
+}),
+setupStatus: () => request('/v1/setup/status'),
+setup: (body) =>
+request('/v1/setup', { method: 'POST', body: JSON.stringify(body) }),
 	patchProfile: (body) =>
 		request('/v1/me/profile', {
 			method: 'POST',

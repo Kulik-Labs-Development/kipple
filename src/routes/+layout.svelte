@@ -6,10 +6,13 @@ import { page } from '$app/state';
 
 	import { type Snippet, onMount } from 'svelte';
 
+	import LoginView from '$lib/components/LoginView.svelte';
 	import NewTicket from '$lib/components/NewTicket.svelte';
 	import NotificationBell from '$lib/components/NotificationBell.svelte';
+	import PortalView from '$lib/components/PortalView.svelte';
 	import SettingsDrawer, type { DrawerPanel } from '$lib/components/SettingsDrawer.svelte';
 	import SettingsPanel from '$lib/components/SettingsPanel.svelte';
+	import SetupForm from '$lib/components/SetupForm.svelte';
 	import Statusbar from '$lib/components/Statusbar.svelte';
 	import { api, type ClientRow } from '$lib/api-client';
 	import { formatClock } from '$lib/format';
@@ -245,7 +248,15 @@ import { agentThemes } from '$lib/shared/themes';
 	}
 </script>
 
-{#if me && isStaff}
+{#if !me && data.setupRequired}
+	<SetupForm />
+{:else if me && me.user.role === 'contact'}
+	<PortalView
+		user={me.user}
+		primaryClient={me.primaryClient}
+		onSignedOut={() => void signOut()}
+	/>
+{:else if me && isStaff}
 	<div class="shell">
 		<header class="topbar">
 			<div class="topbar-left">
@@ -369,6 +380,8 @@ import { agentThemes } from '$lib/shared/themes';
 			oncreated={(id) => void onTicketCreated(id)}
 		/>
 	{/if}
-{:else}
+{:else if !me}
+	<LoginView />
+	{:else}
 	{@render children()}
 {/if}

@@ -11,6 +11,12 @@ import { makeApi, type StaffRow } from '$lib/api-client';
 export async function load(event: PageServerLoadEvent) {
 const { me } = await event.parent();
 if (!me) throw redirect(303, '/login');
+// Contact sessions never render the workspace (the layout shows the
+// client portal on every route) — skip the workspace fetches (the
+// portal loads its own list client-side, legacy behavior).
+if (me.user.role === 'contact') {
+return { tickets: [], clients: [], staff: [], slaEnabled: false };
+}
 const client = makeApi(event.fetch);
 const isStaff = me.user.role !== 'contact';
 const [tickets, clients, staff, sla] = await Promise.all([
