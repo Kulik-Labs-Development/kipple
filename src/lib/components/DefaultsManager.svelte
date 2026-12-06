@@ -135,7 +135,7 @@ async function save(): Promise<void> {
 			<p class="mgmt-note">
 				What users see without their own theme choice: agents get the agent default, the
 				client portal gets the portal default (client branding still wins over it).
-				"default" = the built-in (console for agents, slate for the portal). A personal
+				“default” = the built-in (console for agents, slate for the portal). A personal
 				choice below overrides these defaults for that user.
 			</p>
 			<div class="m-row">
@@ -166,7 +166,7 @@ async function save(): Promise<void> {
 				</select>
 			</div>
 			<p class="m-fine">
-				A client's branding theme (set on the Clients page) wins over the portal default for
+				A client’s branding theme (set on the Clients page) wins over the portal default for
 				that client.
 			</p>
 			<div class="m-divider">

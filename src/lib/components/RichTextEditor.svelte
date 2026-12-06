@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { beforeUnmount, onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { get } from 'svelte/store';
 	import type { Readable } from 'svelte/store';
 	import { createEditor, EditorContent } from 'svelte-tiptap';
@@ -48,7 +48,7 @@
 		});
 	});
 
-	beforeUnmount(() => {
+	onDestroy(() => {
 		const current = editor ? get(editor) : undefined;
 		if (current && !current.isDestroyed) current.destroy();
 	});

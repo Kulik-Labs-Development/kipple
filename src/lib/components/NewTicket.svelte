@@ -45,7 +45,7 @@
 			error =
 				err instanceof Error && err.message
 					? err.message
-					: 'failed to create the ticket';
+					: 'failed to create ticket';
 			submitting = false;
 		}
 	}
@@ -90,7 +90,7 @@
 		<div class="modal-actions">
 			<button type="button" class="ghost" onclick={onclose}>cancel</button>
 			<button type="submit" class="modal-create" disabled={disabled}>
-				{submitting ? 'creating…' : 'create'}
+				create
 			</button>
 		</div>
 	</form>

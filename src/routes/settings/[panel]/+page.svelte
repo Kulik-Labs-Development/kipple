@@ -6,6 +6,8 @@ import { goto, invalidateAll } from '$app/navigation';
 import { page } from '$app/state';
 import type { PageData } from '../$types';
 
+import { onMount } from 'svelte';
+
 import { api, type ClientRow, type StaffRow } from '$lib/api-client';
 import AutomationManager from '$lib/components/AutomationManager.svelte';
 import ApiKeysManager from '$lib/components/ApiKeysManager.svelte';

@@ -2,7 +2,7 @@
 // Clients page (legacy view === 'clients'): the client list + per-client
 // portal branding + self-registration, reached from the drawer's
 // clients / self-registration items (both land here, legacy behavior).
-import { goto } from '$app/navigation';
+import { goto, invalidateAll } from '$app/navigation';
 import type { PageData } from '../$types';
 import ClientManager from '$lib/components/ClientManager.svelte';
 
@@ -15,4 +15,4 @@ function close(): void {
 }
 </script>
 
-<ClientManager onSaved={() => {}} onClose={close} />
+<ClientManager onSaved={() => void invalidateAll()} onClose={close} />

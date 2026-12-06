@@ -85,7 +85,7 @@ async function copy(): Promise<void> {
 }
 
 async function revoke(row: ApiKeyRow): Promise<void> {
-	if (!window.confirm(`Revoke "${row.name}"? Anything using this key stops working immediately.`))
+	if (!window.confirm(`Revoke “${row.name}”? Anything using this key stops working immediately.`))
 		return;
 	error = null;
 	try {

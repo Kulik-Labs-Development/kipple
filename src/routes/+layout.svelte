@@ -10,7 +10,8 @@ import { page } from '$app/state';
 	import NewTicket from '$lib/components/NewTicket.svelte';
 	import NotificationBell from '$lib/components/NotificationBell.svelte';
 	import PortalView from '$lib/components/PortalView.svelte';
-	import SettingsDrawer, type { DrawerPanel } from '$lib/components/SettingsDrawer.svelte';
+	import SettingsDrawer from '$lib/components/SettingsDrawer.svelte';
+	import type { DrawerPanel } from '$lib/components/SettingsDrawer.svelte';
 	import SettingsPanel from '$lib/components/SettingsPanel.svelte';
 	import SetupForm from '$lib/components/SetupForm.svelte';
 	import Statusbar from '$lib/components/Statusbar.svelte';
@@ -36,8 +37,6 @@ import { agentThemes } from '$lib/shared/themes';
 	const isStaff = me ? me.user.role !== 'contact' : false;
 	const isSuperuser = me ? me.user.role === 'superuser' : false;
 
-	// Presence rides the SSE stream (M2 = presence parity, the M1 endpoint).
-
 	// Color mode (light-mode queue beat): the toggle applies immediately
 	// (device storage) and PATCHes the preference best-effort. 'system'
 	// tracks the OS scheme live (old-web parity: watchSystemScheme).
@@ -47,7 +46,7 @@ import { agentThemes } from '$lib/shared/themes';
 	const currentTheme = me ? (me.preferences.theme ?? me.agentDefaultTheme) : 'console';
 
 	// Self-service presence (legacy profile menu): the value is the
-	// server row (PATCH /v1/me/presence) — the SSE stream keeps it live.
+	// server row (PATCH /v1/me/presence); menu select + /me load only.
 	let presence = $state<Presence>((me?.user.presence as Presence) ?? 'online');
 
 	// Theme preference (legacy profile menu): 'default' = the company
@@ -70,23 +69,12 @@ import { agentThemes } from '$lib/shared/themes';
 		}
 	}
 
-	function setColorMode(next: ColorMode) {
-		mode = next;
-		applyChoice(next);
-		startSchemeWatch();
-		api.savePreferences({ colorMode: next }).catch(() => {
-			/* best effort - the device choice is already applied */
-		});
-	}
-
 	function changeTheme(value: string) {
 		theme = value;
 		const nextTheme = value === 'default' ? currentTheme : value;
 		applyTheme({ theme: nextTheme, colorMode: mode });
-		api.savePreferences({ theme: value === 'default' ? null : (value as ThemeId) })
-			.then(() => goto(window.location.href))
-			.catch(() => {
-				/* best effort - the device choice is already applied */
+		api.savePreferences({ theme: value === 'default' ? null : (value as ThemeId) }).catch(() => {
+			/* best effort - the device choice is already applied */
 			});
 	}
 
@@ -135,20 +123,6 @@ import { agentThemes } from '$lib/shared/themes';
 // bell run their own 30s cycles).
 const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 		const timerSub = activeTimer.subscribe((value) => syncTicker(Boolean(value.entry)));
-		const source = new EventSource('/v1/events');
-		source.addEventListener('presence', (event) => {
-			try {
-				const frame = JSON.parse((event as MessageEvent).data) as {
-					userId: string;
-					presence: string;
-				};
-				if (frame.userId === me.user.id && PRESENCE_VALUES.includes(frame.presence as Presence)) {
-					presence = frame.presence as Presence;
-				}
-			} catch {
-				/* malformed frame — ignore */
-			}
-		});
 		// The `T` shortcut toggles the timer on the open ticket (legacy
 		// parity), outside fields; `/` focuses the search.
 		function onKey(event: KeyboardEvent) {
@@ -186,7 +160,6 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 		window.addEventListener('keydown', onKey);
 		return () => {
 			stopSchemeWatch?.();
-			source.close();
 			timerSub();
 			stopPolling();
 			clearInterval(stopDataPolling);
@@ -241,7 +214,8 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 	// test against it (automation) — the shared store mirrors the legacy
 	// WorkspaceView selectedId prop drill-down.
 	$effect(() => {
-		selectedTicket.set(selectedTicketId());
+		const id = selectedTicketId();
+		if (id) selectedTicket.set(id);
 	});
 
 	function openPanel(panel: DrawerPanel) {
@@ -288,7 +262,7 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 						title="stop timer (T)"
 						onclick={() => void toggleTimer(selectedTicketId())}
 					>
-						TIMER {#if $activeTimer.number}#{number}{/if} · {formatClock((now - new Date($activeTimer.entry.startedAt).getTime()) / 1000)}
+						TIMER {#if $activeTimer.number}#{$activeTimer.number}{/if} · {formatClock((now - new Date($activeTimer.entry.startedAt).getTime()) / 1000)}
 					</button>
 				{/if}
 				<button class="new-ticket" onclick={() => void openNewTicket()}>+ new ticket</button>
@@ -315,14 +289,6 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 									{#each themeOptions as option (option)}
 										<option value={option.id}>{option.label}</option>
 									{/each}
-								</select>
-							</label>
-							<label class="menu-row">
-								<span>color mode</span>
-								<select bind:value={mode} onchange={() => setColorMode(mode)}>
-								<option value="light">light</option>
-								<option value="dark">dark</option>
-								<option value="system">system</option>
 								</select>
 							</label>
 							<label class="menu-row">
@@ -356,7 +322,10 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 				onOpen={(panel) => openPanel(panel)}
 				onClose={() => {
 					drawerOpen = false;
-					if (drawerPanel) void goto('/');
+					if (drawerPanel) {
+						const id = selectedTicket.get();
+						void goto(id ? `/tickets/${id}` : '/');
+					}
 				}}
 			/>
 		{/if}

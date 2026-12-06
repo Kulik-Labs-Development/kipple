@@ -19,6 +19,7 @@ import { browser } from '$app/environment';
 		parseRail,
 		queueCounts,
 		search as searchStore,
+		selectedTicket,
 		SORT_LABEL,
 		SORT_ORDER,
 		sortTickets,
@@ -137,15 +138,19 @@ import TimePanel from '$lib/components/TimePanel.svelte';
 	}
 
 	function closeDetail() {
-		// close = back to the queue (the rail selection survives)
+		// close = back to the queue (the rail selection survives); the explicit
+		// close clears the shared selection (legacy :415).
+		selectedTicket.set(null);
 		const qs = page.url.searchParams.toString();
 		goto(`/${qs ? `?${qs}` : ''}`);
 	}
 
 	async function deleteTicket() {
 	error = '';
+	if (!window.confirm('Delete this ticket? It can be recovered from the audit log.')) return;
 	try {
 		await api.deleteTicket(ticket.id);
+		selectedTicket.set(null);
 		const qs = page.url.searchParams.toString();
 		goto(`/${qs ? `?${qs}` : ''}`);
 	} catch (err: unknown) {
@@ -323,14 +328,14 @@ let fileInput: HTMLInputElement | undefined = $state();
 					</label>
 				</div>
 				{#if slaConfig?.enabled && (ticket.slaResponseDueAt || ticket.slaResolveDueAt)}
+					{@const resp = chip(ticket.slaResponseState, ticket.slaResponseDueAt, ticket.slaResponseAt)}
+					{@const res = chip(ticket.slaResolveState, ticket.slaResolveDueAt, ticket.slaResolvedAt)}
 					<div class="sla-row">
-						{@const resp = chip(ticket.slaResponseState, ticket.slaResponseDueAt, ticket.slaResponseAt)}
 						<span class="sla-chip {resp.cls}">
 							<span class="sla-chip-label">response</span>
 							<span class="sla-chip-state">{resp.label}</span>
 							<span class="sla-chip-due">{resp.due}</span>
 						</span>
-						{@const res = chip(ticket.slaResolveState, ticket.slaResolveDueAt, ticket.slaResolvedAt)}
 						<span class="sla-chip {res.cls}">
 							<span class="sla-chip-label">resolve</span>
 							<span class="sla-chip-state">{res.label}</span>
@@ -453,7 +458,7 @@ let fileInput: HTMLInputElement | undefined = $state();
 				<span></span>
 				{/if}
 				<div class="composer-right">
-					<input type="file" multiple hidden bind:element={fileInput} onchange={(event) => stagedUploads.addFiles(Array.from((event.currentTarget as HTMLInputElement).files ?? []))} />
+					<input type="file" multiple hidden bind:this={fileInput} onchange={(event) => stagedUploads.addFiles(Array.from((event.currentTarget as HTMLInputElement).files ?? []))} />
 					<button type="button" class="attach-btn" onclick={() => fileInput?.click()}>
 						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
 						attach

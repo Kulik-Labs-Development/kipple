@@ -463,7 +463,7 @@ letter-spacing: 0.12em;
 	border: 1px solid var(--color-line);
 	font: inherit;
 	font-size: 14px;
-	padding: 8px 10px;
+	padding: 8px 12px;
 	outline: none;
 }
 
@@ -494,9 +494,9 @@ letter-spacing: 0.12em;
 	border: 1px solid var(--color-accent);
 	color: var(--color-accent);
 	font: inherit;
-	font-size: 11px;
+	font-size: 12px;
 	text-transform: uppercase;
-	letter-spacing: 0.14em;
+	letter-spacing: 0.1em;
 	padding: 4px 12px;
 	cursor: pointer;
 }
@@ -539,6 +539,8 @@ letter-spacing: 0.12em;
 	border: 1px solid var(--color-line);
 	color: var(--color-dim);
 	padding: 4px 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
 	font: inherit;
 	font-size: 0.75rem;
 	cursor: pointer;
@@ -546,7 +548,7 @@ letter-spacing: 0.12em;
 
 .ghost:hover {
 	color: var(--color-fg);
-	border-color: var(--color-dim);
+	border-color: var(--color-fg);
 }
 
 /* The native option list follows the panel tokens (dark-mode readability) */
@@ -1752,7 +1754,7 @@ text-transform: uppercase;
 	background: none;
 	padding: 2px 8px;
 	font: inherit;
-	font-size: 11px;
+	font-size: 12px;
 	text-transform: uppercase;
 	letter-spacing: 0.1em;
 	color: var(--color-dim);
@@ -1830,7 +1832,7 @@ text-transform: uppercase;
 	border: 1px solid var(--color-line);
 	background: var(--color-ink);
 	padding: 2px 8px;
-	font-size: 11px;
+	font-size: 12px;
 	color: var(--color-dim);
 	transition: color 120ms, border-color 120ms;
 }
@@ -1887,7 +1889,7 @@ text-transform: uppercase;
 	background: none;
 	padding: 4px 8px;
 	font: inherit;
-	font-size: 11px;
+	font-size: 12px;
 	text-transform: uppercase;
 	letter-spacing: 0.1em;
 	color: var(--color-dim);
@@ -1908,7 +1910,7 @@ text-transform: uppercase;
 	background: none;
 	padding: 4px 8px;
 	font: inherit;
-	font-size: 11px;
+	font-size: 12px;
 	text-transform: uppercase;
 	letter-spacing: 0.1em;
 	color: var(--color-dim);
@@ -1951,7 +1953,7 @@ text-transform: uppercase;
 	border: 1px solid var(--color-line);
 	background: var(--color-ink);
 	padding: 2px 8px;
-	font-size: 11px;
+	font-size: 12px;
 	color: var(--color-accent);
 	text-decoration: none;
 }

@@ -46,7 +46,7 @@ const ACTION_LABELS: Record<RuleAction['type'], string> = {
 function describeAction(action: RuleAction): string {
 	switch (action.type) {
 		case 'send_template':
-			return `send template "${action.templateKey}"`;
+			return `send template “${action.templateKey}”`;
 		case 'assign':
 			return `assign → ${action.userId.slice(0, 8)}…`;
 		case 'add_tag':
@@ -146,7 +146,7 @@ async function toggleEnabled(): Promise<void> {
 
 async function removeTemplate(): Promise<void> {
 	if (!selected) return;
-	if (!window.confirm(`delete template "${selected.key}"?`)) return;
+	if (!window.confirm(`delete template “${selected.key}”?`)) return;
 	try {
 		await api.deleteTemplate(selected.key);
 		selectedKey = null;
@@ -321,7 +321,7 @@ async function toggleRuleEnabled(rule: RuleRow): Promise<void> {
 }
 
 async function removeRule(rule: RuleRow): Promise<void> {
-	if (!window.confirm(`delete rule "${rule.name}"?`)) return;
+	if (!window.confirm(`delete rule “${rule.name}”?`)) return;
 	try {
 		await api.deleteRule(rule.id);
 		if (editingId === rule.id) startEdit(null);
@@ -479,12 +479,12 @@ function setDraft(patch: Partial<RuleDraft>): void {
 							/>
 							<input
 								bind:value={draft.subject}
-								placeholder="subject — {{ticket.number}}, {{client.name}}, …"
+								placeholder={"subject — {{ticket.number}}, {{client.name}}, …"}
 								class="m-input fw"
 							/>
 							<textarea
 								bind:value={draft.body}
-								placeholder="body — {{body}}, {{agent.name}}, …"
+								placeholder={"body — {{body}}, {{agent.name}}, …"}
 								rows={12}
 								class="m-input fw m-mono-s"
 							/>

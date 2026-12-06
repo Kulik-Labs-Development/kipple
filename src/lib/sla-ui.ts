@@ -45,3 +45,18 @@ export function formatRemainingMinutes(mins: number): string {
 	if (hours > 0) return rest > 0 ? `${hours}h ${rest}m` : `${hours}h`;
 	return `${rest}m`;
 }
+
+// The chip's modifier class (port of the legacy web lib/sla.ts
+// slaStateClass, mapped onto the port's .sla-chip.* modifier names).
+export function slaStateClass(state: SlaState): string {
+	switch (state) {
+	case 'met':
+		return 'sla-ok';
+	case 'at_risk':
+		return 'sla-warn';
+	case 'breached':
+		return 'sla-danger';
+	default:
+		return 'sla-dim';
+	}
+}
