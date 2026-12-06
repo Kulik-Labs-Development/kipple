@@ -16,10 +16,12 @@ export const POLL_MS = 30_000;
 // ticket detail's TimePanel. The layout mounts the single poll for staff
 // sessions; both surfaces render from the store.
 let set: (value: TimerState) => void;
-export const activeTimer: Writable<TimerState> = writable({ entry: null, number: null }, (s) => {
-	set = s;
-	return () => {};
-});
+export const activeTimer: Writable<TimerState> = writable<TimerState>(
+	{ entry: null, number: null },
+	(s) => {
+		set = s;
+	}
+);
 
 export async function refreshActiveTimer(): Promise<TimeEntryRow | null> {
 	try {
