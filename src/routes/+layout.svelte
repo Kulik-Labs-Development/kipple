@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
+import { page } from '$app/state';
 	import '../app.css';
 	import type { PageData } from './$types';
 
@@ -9,12 +10,14 @@
 	import NotificationBell from '$lib/components/NotificationBell.svelte';
 	import Statusbar from '$lib/components/Statusbar.svelte';
 	import { api, type ClientRow } from '$lib/api-client';
+	import { formatClock } from '$lib/format';
 	import {
 		initialsOf,
 		PRESENCE_VALUES,
 		search as searchStore,
 		type Presence
 	} from '$lib/queue';
+	import { activeTimer, startTimerPolling, toggleTimer } from '$lib/timer';
 	import type { ColorMode, ThemeId } from '$lib/shared';
 	// the themes subpath, NOT the $lib/shared barrel: the barrel re-exports the
 // node:crypto modules (apiKeys, crypto), which the browser build rejects
@@ -91,6 +94,25 @@ import { agentThemes } from '$lib/shared/themes';
 	// filter runs in the queue view (they share the search store).
 	let searchEl: HTMLInputElement | undefined = $state();
 
+	// The active-timer chip (legacy WorkspaceView): the 30s poll lives in
+	// lib/timer, the 1s clock tick runs only while a timer is running.
+	let now = $state(Date.now());
+	let ticker: ReturnType<typeof setInterval> | undefined;
+
+	function syncTicker(hasEntry: boolean) {
+		if (hasEntry && !ticker) ticker = setInterval(() => (now = Date.now()), 1000);
+		if (!hasEntry && ticker) {
+			clearInterval(ticker);
+			ticker = undefined;
+		}
+	}
+
+	// The open ticket from the URL (the slide-over page is /tickets/:id).
+	function selectedTicketId(): string | null {
+		const match = page.url.pathname.match(/^\/tickets\/([^/]+)$/);
+		return match ? decodeURIComponent(match[1]) : null;
+	}
+
 	onMount(() => {
 		if (me) {
 			applyChoice(me.preferences.colorMode);
@@ -100,6 +122,8 @@ import { agentThemes } from '$lib/shared/themes';
 			if (stored) applyTheme(stored);
 		}
 		if (!isStaff) return;
+		const stopPolling = startTimerPolling();
+		const timerSub = activeTimer.subscribe((value) => syncTicker(Boolean(value.entry)));
 		const source = new EventSource('/v1/events');
 		source.addEventListener('presence', (event) => {
 			try {
@@ -114,9 +138,24 @@ import { agentThemes } from '$lib/shared/themes';
 				/* malformed frame — ignore */
 			}
 		});
-		// The `/` shortcut focuses the search (legacy parity), outside
-		// fields.
+		// The `T` shortcut toggles the timer on the open ticket (legacy
+		// parity), outside fields; `/` focuses the search.
 		function onKey(event: KeyboardEvent) {
+			if (event.key === 't' || event.key === 'T') {
+				const target = event.target as HTMLElement | null;
+				if (
+					target &&
+					(target.tagName === 'INPUT' ||
+						target.tagName === 'TEXTAREA' ||
+						target.tagName === 'SELECT' ||
+						target.isContentEditable)
+				) {
+					return;
+				}
+				event.preventDefault();
+				void toggleTimer(selectedTicketId());
+				return;
+			}
 			if (event.key !== '/') return;
 			const target = event.target as HTMLElement | null;
 			if (
@@ -137,6 +176,9 @@ import { agentThemes } from '$lib/shared/themes';
 		return () => {
 			stopSchemeWatch?.();
 			source.close();
+			timerSub();
+			stopPolling();
+			if (ticker) clearInterval(ticker);
 			window.removeEventListener('keydown', onKey);
 		};
 	});
@@ -193,6 +235,15 @@ import { agentThemes } from '$lib/shared/themes';
 			</div>
 			<div class="topbar-right">
 				<NotificationBell />
+				{#if $activeTimer.entry}
+					<button
+						class="timer-chip"
+						title="stop timer (T)"
+						onclick={() => void toggleTimer(selectedTicketId())}
+					>
+						TIMER {#if $activeTimer.number}#{number}{/if} · {formatClock((now - new Date($activeTimer.entry.startedAt).getTime()) / 1000)}
+					</button>
+				{/if}
 				<button class="new-ticket" onclick={() => void openNewTicket()}>+ new ticket</button>
 				<div class="user-chip-wrap">
 					<button

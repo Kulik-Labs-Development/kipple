@@ -1261,6 +1261,315 @@ text-transform: uppercase;
 	padding: 12px;
 }
 
+/* F-15 topbar timer chip (legacy WorkspaceView 'TIMER #n · mm:ss') ------ */
+
+.timer-chip {
+	border: 1px solid var(--color-ok);
+	background: color-mix(in srgb, var(--color-ok) 10%, transparent);
+	padding: 4px 10px;
+	font: inherit;
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ok);
+	cursor: pointer;
+}
+
+/* F-09 staff controls row (legacy TicketDetail) ------------------------- */
+
+.controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+}
+
+.ctl {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.ctl-label {
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--color-dim);
+}
+
+.controls select,
+.sla-row select,
+.ctl input {
+	border: 1px solid var(--color-line);
+	background: var(--color-ink);
+	padding: 4px 8px;
+	font: inherit;
+	font-size: 12px;
+	color: var(--color-fg);
+	outline: none;
+}
+
+.controls select:focus,
+.sla-row select:focus,
+.ctl input:focus {
+	border-color: var(--color-accent);
+}
+
+.tags {
+	width: 160px;
+}
+
+.hold-since {
+	font-size: 12px;
+	color: var(--color-dim);
+}
+
+/* F-10 SLA chips + policy select (legacy TicketDetail) ------------------ */
+
+.sla-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+}
+
+.sla-chip {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	border: 1px solid var(--color-line);
+	padding: 2px 8px;
+}
+
+.sla-chip.sla-ok {
+	border-color: var(--color-ok);
+	color: var(--color-ok);
+}
+
+.sla-chip.sla-warn {
+	border-color: var(--color-warn);
+	color: var(--color-warn);
+}
+
+.sla-chip.sla-danger {
+	border-color: var(--color-danger);
+	color: var(--color-danger);
+}
+
+.sla-chip.sla-dim {
+	border-color: var(--color-line);
+	color: var(--color-dim);
+}
+
+.sla-chip-label {
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+}
+
+.sla-chip-state {
+	color: color-mix(in srgb, var(--color-fg) 80%, transparent);
+}
+
+.sla-chip-due {
+	font-variant-numeric: tabular-nums;
+	color: var(--color-dim);
+}
+
+/* F-15 TimePanel (legacy TimePanel) ------------------------------------- */
+
+.timepanel {
+	border-top: 1px solid var(--color-line);
+}
+
+.tp-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 16px;
+}
+
+.tp-label {
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--color-dim);
+}
+
+.tp-total {
+	color: var(--color-fg);
+}
+
+.tp-bill {
+	color: var(--color-dim);
+}
+
+.tp-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.tp-manual {
+	border: 1px solid var(--color-line);
+	background: none;
+	padding: 2px 8px;
+	font: inherit;
+	font-size: 12px;
+	color: var(--color-dim);
+	cursor: pointer;
+}
+
+.tp-manual:hover {
+	border-color: var(--color-accent);
+	color: var(--color-accent);
+}
+
+.tp-stop {
+	border: 1px solid var(--color-danger);
+	background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+	padding: 2px 12px;
+	font: inherit;
+	font-size: 12px;
+	letter-spacing: 0.1em;
+	color: var(--color-danger);
+	cursor: pointer;
+}
+
+.tp-stop:disabled {
+	opacity: 0.5;
+}
+
+.tp-start {
+	border: 1px solid var(--color-ok);
+	background: color-mix(in srgb, var(--color-ok) 10%, transparent);
+	padding: 2px 12px;
+	font: inherit;
+	font-size: 12px;
+	letter-spacing: 0.1em;
+	color: var(--color-ok);
+	cursor: pointer;
+}
+
+.tp-start:disabled {
+	opacity: 0.5;
+}
+
+.tp-error {
+	padding: 0 16px 8px;
+	font-size: 12px;
+	color: var(--color-danger);
+	margin: 0;
+}
+
+.tp-form {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+	border-top: 1px solid var(--color-line);
+	padding: 12px 16px;
+}
+
+.tp-form .field {
+	display: block;
+}
+
+.tp-form .field span {
+	display: block;
+	margin-bottom: 4px;
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--color-dim);
+}
+
+.tp-form .field input {
+	width: 100%;
+	border: 1px solid var(--color-line);
+	background: var(--color-ink);
+	padding: 8px;
+	font: inherit;
+	font-size: 14px;
+	color: var(--color-fg);
+	outline: none;
+}
+
+.tp-form-end {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.tp-billable-label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+	color: var(--color-dim);
+}
+
+.tp-submit {
+	border: 1px solid var(--color-accent);
+	background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+	padding: 6px 12px;
+	font: inherit;
+	font-size: 12px;
+	color: var(--color-accent);
+	cursor: pointer;
+}
+
+.tp-submit:disabled {
+	opacity: 0.5;
+}
+
+.tp-entries {
+	max-height: 192px;
+	overflow-y: auto;
+	border-top: 1px solid var(--color-line);
+}
+
+.tp-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	border-bottom: 1px solid var(--color-line);
+	padding: 6px 16px;
+	font-size: 12px;
+}
+
+.tp-dur {
+	width: 80px;
+	flex-shrink: 0;
+	color: var(--color-dim);
+}
+
+.tp-note {
+	min-width: 0;
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--color-fg);
+}
+
+.tp-stamp {
+	flex-shrink: 0;
+	color: var(--color-dim);
+}
+
+.tp-del {
+	flex-shrink: 0;
+	background: none;
+	border: none;
+	font: inherit;
+	color: var(--color-dim);
+	cursor: pointer;
+}
+
+.tp-del:hover {
+	color: var(--color-danger);
+}
+
 /* Login ---------------------------------------------------------------- */
 
 .login-wrap {

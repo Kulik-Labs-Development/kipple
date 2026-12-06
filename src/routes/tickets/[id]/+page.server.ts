@@ -25,6 +25,7 @@ tickets,
 clients,
 staff,
 slaEnabled: sla?.enabled ?? false,
+slaConfig: sla,
 ticket
 };
 } catch (err) {

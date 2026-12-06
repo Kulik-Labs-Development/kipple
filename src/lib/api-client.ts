@@ -60,6 +60,8 @@ export interface TicketRow {
 	slaResolveDueAt?: string | null;
 	slaResponseState?: string | null;
 	slaResolveState?: string | null;
+	slaResponseAt?: string | null;
+	slaResolvedAt?: string | null;
 }
 
 export interface ClientRow {
@@ -111,6 +113,63 @@ export interface TicketDetail extends TicketRow {
 	clientName: string | null;
 	assignedName: string | null;
 	updates: UpdateView[];
+	// hold row fields (staff GET /v1/tickets/:id returns the raw row + the
+	// computed auto-close stamp; the contact view strips the SLA/hold state)
+	holdSince?: string | null;
+	holdAutoCloseAt?: string | null;
+}
+
+// The staff PATCH body (legacy TicketPatch): status, priority, assignee,
+// tags, the per-ticket SLA policy override, and the hold waiting-on side.
+export interface TicketPatch {
+	status?: string;
+	priority?: string;
+	assignedTo?: string | null;
+	tags?: string[];
+	slaPolicyId?: string | null;
+	holdOn?: string | null;
+}
+
+export interface TimeEntryRow {
+	id: string;
+	ticketId: string;
+	agentId: string;
+	agentName: string | null;
+	clientId: string;
+	startedAt: string;
+	durationS: number | null;
+	billable: boolean;
+	note: string;
+}
+
+export interface TimeFilters {
+	ticketId?: string;
+	clientId?: string;
+	agentId?: string;
+	billable?: boolean;
+	running?: boolean;
+	completed?: boolean;
+}
+
+// SLA config (the /v1/sla/config shape; the policy list carries the
+// per-priority business-minute targets).
+export interface SlaPolicy {
+	id: string;
+	name: string;
+	isDefault: boolean;
+	targets: {
+		responseMinutes: Record<'low' | 'normal' | 'high' | 'urgent', number>;
+		resolveMinutes: Record<'low' | 'normal' | 'high' | 'urgent', number>;
+	};
+}
+
+export interface SlaConfig {
+	enabled: boolean;
+	businessHours: {
+		timezone: string;
+		windows: { day: number; start: string; end: string }[];
+	};
+	policies: SlaPolicy[];
 }
 
 export interface KippleApi {
@@ -126,6 +185,23 @@ export interface KippleApi {
 	}): Promise<TicketRow[]>;
 	ticket(id: string): Promise<TicketDetail>;
 	addUpdate(id: string, kind: 'public' | 'internal', body: string): Promise<unknown>;
+	patchTicket(id: string, patch: TicketPatch): Promise<unknown>;
+	listTime(filters?: TimeFilters): Promise<TimeEntryRow[]>;
+	activeTime(): Promise<{ entry: TimeEntryRow | null }>;
+	startTime(body: { ticketId: string; billable?: boolean; note?: string }): Promise<TimeEntryRow>;
+	stopTime(): Promise<unknown>;
+	addTimeEntry(body: {
+		ticketId: string;
+		startedAt: string;
+		durationS: number;
+		billable?: boolean;
+		note?: string;
+	}): Promise<TimeEntryRow>;
+	patchTime(
+		id: string,
+		body: { startedAt?: string; durationS?: number; billable?: boolean; note?: string }
+	): Promise<TimeEntryRow>;
+	deleteTime(id: string): Promise<unknown>;
 	clients(): Promise<ClientRow[]>;
 	staff(): Promise<StaffRow[]>;
 	notificationCount(): Promise<{ unread: number }>;
@@ -142,7 +218,7 @@ export interface KippleApi {
 		body?: string;
 	}): Promise<TicketRow>;
 	setPresence(presence: string): Promise<{ presence: string }>;
-	slaConfig(): Promise<{ enabled: boolean; businessHours?: unknown; policies?: unknown }>;
+	slaConfig(): Promise<SlaConfig>;
 	signIn(email: string, password: string): Promise<unknown>;
 	signOut(): Promise<unknown>;
 	// theme and colorMode are each optional (the API requires at least one)
@@ -212,15 +288,43 @@ export function makeApi(fetcher: Fetcher): KippleApi {
 				method: 'PATCH',
 				body: JSON.stringify({ presence })
 			}),
-		slaConfig: () =>
-			request<{ enabled: boolean; businessHours?: unknown; policies?: unknown }>(
-				'/v1/sla/config'
-			),
+		slaConfig: () => request<SlaConfig>('/v1/sla/config'),
 		addUpdate: (id, kind, body) =>
 			request(`/v1/tickets/${encodeURIComponent(id)}/updates`, {
 				method: 'POST',
 				body: JSON.stringify({ kind, body })
 			}),
+		patchTicket: (id, patch) =>
+			request(`/v1/tickets/${encodeURIComponent(id)}`, {
+				method: 'PATCH',
+				body: JSON.stringify(patch)
+			}),
+		listTime: (filters) => {
+			const params = new URLSearchParams();
+			for (const [key, value] of Object.entries(filters ?? {})) {
+				if (value !== undefined) params.set(key, String(value));
+			}
+			const qs = params.toString();
+			return request<TimeEntryRow[]>(qs ? `/v1/time?${qs}` : '/v1/time');
+		},
+		activeTime: () => request<{ entry: TimeEntryRow | null }>('/v1/time/active'),
+		startTime: (body) =>
+			request<TimeEntryRow>('/v1/time/start', {
+				method: 'POST',
+				body: JSON.stringify(body)
+			}),
+		stopTime: () => request('/v1/time/stop', { method: 'POST' }),
+		addTimeEntry: (body) =>
+			request<TimeEntryRow>('/v1/time/entries', {
+				method: 'POST',
+				body: JSON.stringify(body)
+			}),
+		patchTime: (id, body) =>
+			request<TimeEntryRow>(`/v1/time/${encodeURIComponent(id)}`, {
+				method: 'PATCH',
+				body: JSON.stringify(body)
+			}),
+		deleteTime: (id) => request(`/v1/time/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 		signIn: (email, password) =>
 			request('/v1/auth/sign-in/email', {
 				method: 'POST',

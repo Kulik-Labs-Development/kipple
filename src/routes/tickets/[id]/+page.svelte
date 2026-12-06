@@ -3,8 +3,14 @@
 	import type { PageData } from '../$types';
 	import { page } from '$app/state';
 
-	import { ApiError, api } from '$lib/api-client';
+	import {
+		api,
+		ApiError,
+		type SlaConfig,
+		type TicketPatch
+	} from '$lib/api-client';
 	import { formatStamp } from '$lib/format';
+	import { formatRemainingMinutes, slaRemainingMinutes, slaStateClass, slaStateLabel, type SlaState } from '$lib/sla-ui';
 	import {
 		filterQueue,
 		initialsOf,
@@ -15,13 +21,18 @@
 		SORT_LABEL,
 		SORT_ORDER,
 		sortTickets,
+		parseTags,
 		statusLedClass,
+		TICKET_PRIORITIES,
+		TICKET_STATUSES,
 		type RailSel,
 		type SortMode
 	} from '$lib/queue';
+	import { refreshActiveTimer } from '$lib/timer';
 
 	import QueueCard from '$lib/components/QueueCard.svelte';
 	import QueueRail from '$lib/components/QueueRail.svelte';
+	import TimePanel from '$lib/components/TimePanel.svelte';
 
 	// F-07 slide-over: the ticket URL is a deep link that renders the queue
 	// (same data as /) with the detail as a right-hand panel over it — the
@@ -30,6 +41,57 @@
 	const userId = data.me!.user.id;
 	const ticket = data.ticket;
 	const isContact = data.me?.user.role === 'contact';
+	const isStaff = !isContact;
+	const slaConfig = $derived<SlaConfig | null>(data.slaConfig);
+
+	// F-09 staff controls: every field patches /v1/tickets/:id and the page
+	// re-loads (the detail, the card, and the rail counts all refresh).
+	let patchError = $state('');
+	let tagsDraft = $state(ticket.tags.join(', '));
+
+	async function patchTicket(patch: TicketPatch) {
+		patchError = '';
+		try {
+			await api.patchTicket(ticket.id, patch);
+			await invalidateAll();
+		} catch {
+			patchError = 'Update failed. Try again.';
+		}
+	}
+
+	function commitTags() {
+		const tags = parseTags(tagsDraft);
+		if (tags.join(',') !== ticket.tags.join(',')) {
+			void patchTicket({ tags });
+		}
+	}
+
+	async function onTimeChanged() {
+		await invalidateAll();
+		await refreshActiveTimer();
+	}
+
+	function chip(
+		state: string | null,
+		dueAt: string | null,
+		doneAt: string | null
+	): { cls: string; label: string; due: string } {
+		const s = (state ?? 'pending') as SlaState;
+		const settled = s === 'met' || s === 'breached';
+		const remaining = slaConfig ? slaRemainingMinutes(dueAt, slaConfig.businessHours) : null;
+		return {
+			cls: slaStateClass(s),
+			label: slaStateLabel(s),
+			due:
+				settled && doneAt
+					? `done ${formatStamp(doneAt)}`
+					: dueAt
+						? `due ${formatStamp(dueAt)}${
+								remaining !== null ? ` · ${formatRemainingMinutes(remaining)} left` : ''
+							}`
+						: 'no target'
+		};
+	}
 
 	let rail = $derived(parseRail(page.url.searchParams));
 	let sort = $state<SortMode>('recent');
@@ -159,6 +221,121 @@
 				{/each}
 				<span class="prio pr-{ticket.priority}">{ticket.priority}</span>
 			</p>
+			{#if isStaff}
+				<div class="controls">
+					<label class="ctl">
+						<span class="ctl-label">status</span>
+						<select
+							value={ticket.status}
+							onchange={(event) =>
+								void patchTicket({ status: (event.currentTarget as HTMLSelectElement).value })}
+						>
+							{#each TICKET_STATUSES as status (status)}
+								<option value={status}>{status}</option>
+							{/each}
+						</select>
+					</label>
+					{#if ticket.status === 'hold'}
+						<label class="ctl">
+							<span class="ctl-label">waiting on</span>
+							<select
+								value={ticket.holdOn ?? 'client'}
+								onchange={(event) =>
+									void patchTicket({ holdOn: (event.currentTarget as HTMLSelectElement).value })}
+							>
+								<option value="client">client</option>
+								<option value="vendor">vendor</option>
+							</select>
+						</label>
+						<span class="hold-since">
+							on hold since {ticket.holdSince ? formatStamp(ticket.holdSince) : 'unknown'}
+							{#if ticket.holdAutoCloseAt}
+								· auto-closes {formatStamp(ticket.holdAutoCloseAt)}
+							{/if}
+						</span>
+					{/if}
+					<label class="ctl">
+						<span class="ctl-label">priority</span>
+						<select
+							value={ticket.priority}
+							onchange={(event) =>
+								void patchTicket({ priority: (event.currentTarget as HTMLSelectElement).value })}
+						>
+							{#each TICKET_PRIORITIES as priority (priority)}
+								<option value={priority}>{priority}</option>
+							{/each}
+						</select>
+					</label>
+					<label class="ctl">
+						<span class="ctl-label">assignee</span>
+						<select
+							value={ticket.assignedTo ?? ''}
+							onchange={(event) =>
+								void patchTicket({
+									assignedTo: (event.currentTarget as HTMLSelectElement).value || null
+								})}
+						>
+							<option value="">unassigned</option>
+							{#each data.staff as user (user.id)}
+								<option value={user.id}>{user.name}</option>
+							{/each}
+						</select>
+					</label>
+					<label class="ctl">
+						<span class="ctl-label">tags</span>
+						<input
+							class="tags"
+							bind:value={tagsDraft}
+							onblur={() => commitTags()}
+							onkeydown={(event) => {
+								if (event.key === 'Enter') {
+									event.preventDefault();
+									commitTags();
+								}
+							}}
+							placeholder="comma, separated"
+						/>
+					</label>
+				</div>
+				{#if slaConfig?.enabled && (ticket.slaResponseDueAt || ticket.slaResolveDueAt)}
+					<div class="sla-row">
+						{@const resp = chip(ticket.slaResponseState, ticket.slaResponseDueAt, ticket.slaResponseAt)}
+						<span class="sla-chip {resp.cls}">
+							<span class="sla-chip-label">response</span>
+							<span class="sla-chip-state">{resp.label}</span>
+							<span class="sla-chip-due">{resp.due}</span>
+						</span>
+						{@const res = chip(ticket.slaResolveState, ticket.slaResolveDueAt, ticket.slaResolvedAt)}
+						<span class="sla-chip {res.cls}">
+							<span class="sla-chip-label">resolve</span>
+							<span class="sla-chip-state">{res.label}</span>
+							<span class="sla-chip-due">{res.due}</span>
+						</span>
+						{#if ticket.status !== 'closed' && ticket.status !== 'deleted'}
+							<label class="ctl">
+								<span class="ctl-label">policy</span>
+								<select
+									value={ticket.slaPolicyId ?? ''}
+									onchange={(event) =>
+										void patchTicket({
+											slaPolicyId: (event.currentTarget as HTMLSelectElement).value || null
+										})}
+								>
+									<option value="">inherited</option>
+									{#each slaConfig.policies as policy (policy.id)}
+										<option value={policy.id}>
+											{policy.name}{policy.isDefault ? ' (default)' : ''}
+										</option>
+									{/each}
+								</select>
+							</label>
+						{/if}
+					</div>
+				{/if}
+				{#if patchError}
+					<p class="err">{patchError}</p>
+				{/if}
+			{/if}
 		</div>
 
 		<div class="thread detail-scroll">
@@ -213,5 +390,8 @@
 				<p class="err">{error}</p>
 			{/if}
 		</form>
+		{#if isStaff}
+			<TimePanel ticketId={ticket.id} onChanged={() => void onTimeChanged()} />
+		{/if}
 	</aside>
 </div>
