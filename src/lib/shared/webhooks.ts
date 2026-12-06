@@ -17,14 +17,14 @@ export type WebhookEvent = z.infer<typeof WebhookEvent>;
 export const WEBHOOK_TEST_EVENT = 'webhook.test';
 
 export const WebhookCreate = z.object({
-	url: z.string().url().max(2000),
+	url: z.url().max(2000),
 	events: z.array(WebhookEvent).min(1).max(RULE_EVENTS.length),
 	enabled: z.boolean().optional().default(true)
 });
 export type WebhookCreate = z.infer<typeof WebhookCreate>;
 
 export const WebhookUpdate = z.object({
-	url: z.string().url().max(2000).optional(),
+	url: z.url().max(2000).optional(),
 	events: z.array(WebhookEvent).min(1).max(RULE_EVENTS.length).optional(),
 	enabled: z.boolean().optional()
 });

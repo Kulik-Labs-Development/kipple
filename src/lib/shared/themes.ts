@@ -65,7 +65,7 @@ export const ClientBranding = z.object({
 	// A full URL (legacy/external logo) or the storage key of an uploaded
 	// logo (client-logo-<clientId>), served by GET /api/clients/:id/logo.
 	logoUrl: z
-		.union([z.string().url().max(2048), z.string().regex(/^client-logo-[a-z0-9-]{6,64}$/)])
+		.union([z.url().max(2048), z.string().regex(/^client-logo-[a-z0-9-]{6,64}$/)])
 		.optional()
 });
 export type ClientBranding = z.infer<typeof ClientBranding>;

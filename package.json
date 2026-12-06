@@ -17,24 +17,23 @@
 		"format:check": "prettier --check ."
 	},
 	"dependencies": {
-		"@better-auth/drizzle-adapter": "^1.7.2",
+		"@better-auth/drizzle-adapter": "^1.7.29",
 		"@sveltejs/adapter-node": "^5.5.8",
 		"@sveltejs/kit": "^2.70.4",
 		"@tiptap/core": "^3.31.0",
 		"@tiptap/extension-image": "^3.31.0",
 		"@tiptap/extension-placeholder": "^3.31.0",
 		"@tiptap/starter-kit": "^3.31.0",
-		"better-auth": "^1.7.2",
+		"better-auth": "^1.7.29",
 		"drizzle-orm": "^0.45.2",
 		"imapflow": "^1.7.6",
 		"mailparser": "^3.9.17",
-		"nodemailer": "^10.0.9",
+		"nodemailer": "^10.1.4",
 		"pg": "^8.23.0",
 		"pino": "^9.5.0",
 		"svelte": "^5.60.0",
 		"svelte-tiptap": "^3.0.2",
-		"zod": "^3.24.0",
-		"zod-to-json-schema": "^3.25.2"
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@eslint/js": "^9.15.0",
@@ -56,12 +55,18 @@
 		"typescript": "^5.6.0",
 		"typescript-eslint": "^8.15.0",
 		"vite": "^7.0.0",
-		"vitest": "^4.1.11"
+		"vitest": "^4.1.12"
 	},
 	"pnpm": {
 		"overrides": {
 			"qs": "^6.16.0",
-			"nodemailer": "^10.0.9"
+"cookie": "^0.7.0",
+			"nodemailer": "^10.1.4",
+			"cross-spawn": "^7.1.1",
+			"@esbuild-kit/core-utils>esbuild": ">=0.25.0",
+			"ip-address": "^10.7.4",
+			"minimatch": "^11.0.8",
+			"source-map-js": "^1.2.2"
 		}
 	}
 }

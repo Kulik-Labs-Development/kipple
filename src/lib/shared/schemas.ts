@@ -17,7 +17,7 @@ export type UserRole = z.infer<typeof UserRole>;
 export const SetupRequest = z.object({
 	instanceName: z.string().min(2).max(80),
 	ownerName: z.string().min(2).max(120),
-	ownerEmail: z.string().email().max(200),
+	ownerEmail: z.email().max(200),
 	password: z.string().min(8).max(128)
 });
 export type SetupRequest = z.infer<typeof SetupRequest>;
@@ -86,7 +86,7 @@ export type UserClientPatch = z.infer<typeof UserClientPatch>;
 // are created by the setup wizard only, never through this endpoint.
 export const UserCreate = z.object({
 	name: z.string().min(2).max(120),
-	email: z.string().email().max(200),
+	email: z.email().max(200),
 	password: z.string().min(8).max(128),
 	role: z.enum(['admin', 'agent']).optional().default('agent')
 });
@@ -105,7 +105,7 @@ export type UserRolePatch = z.infer<typeof UserRolePatch>;
 // invited person creates the account (name + password) through the token
 // link. superuser is absent from the role union, same bar as UserCreate.
 export const InviteCreate = z.object({
-	email: z.string().email().max(200),
+	email: z.email().max(200),
 	role: z.enum(['admin', 'agent']).optional().default('agent')
 });
 export type InviteCreate = z.infer<typeof InviteCreate>;
@@ -129,7 +129,7 @@ export type InstanceInvites = z.infer<typeof InstanceInvites>;
 
 export const ContactCreate = z.object({
 	name: z.string().min(1).max(200),
-	email: z.string().email().max(254),
+	email: z.email().max(254),
 	phone: z.string().max(40).optional().or(z.literal(''))
 });
 export type ContactCreate = z.infer<typeof ContactCreate>;
@@ -218,7 +218,7 @@ export const SmtpEmailConfig = z.object({
 	secure: z.boolean().default(false),
 	startTls: z.boolean().default(true),
 	auth: SmtpAuthConfig.nullable().optional(),
-	from: z.string().email().max(254),
+	from: z.email().max(254),
 	fromName: z.string().max(200).optional().or(z.literal(''))
 });
 export type SmtpEmailConfig = z.infer<typeof SmtpEmailConfig>;
@@ -245,7 +245,7 @@ export const M365EmailConfig = z.object({
 	tenantId: EntraGuid,
 	clientId: EntraGuid,
 	clientSecret: z.string().max(4096).optional().or(z.literal('')),
-	senderAddress: z.string().email().max(254),
+	senderAddress: z.email().max(254),
 	mode: M365EmailMode.default('graph')
 });
 export type M365EmailConfig = z.infer<typeof M365EmailConfig>;
@@ -315,7 +315,7 @@ export type StoredImapSettings = z.infer<typeof StoredImapSettings>;
 export const OutboxStatus = z.enum(['queued', 'sent', 'failed', 'bounced']);
 export type OutboxStatus = z.infer<typeof OutboxStatus>;
 
-export const OutboxTestSend = z.object({ to: z.string().email().max(254) });
+export const OutboxTestSend = z.object({ to: z.email().max(254) });
 export type OutboxTestSend = z.infer<typeof OutboxTestSend>;
 
 // --- Time tracking ---
@@ -429,7 +429,7 @@ export const RuleAction = z.discriminatedUnion('type', [
 	z.object({ type: z.literal('set_status'), status: TicketStatus }),
 	z.object({
 		type: z.literal('webhook'),
-		url: z.string().url().max(2000),
+		url: z.url().max(2000),
 		// HMAC-SHA256 signature secret (x-kipple-signature header)
 		secret: z.string().min(8).max(200).optional()
 	})

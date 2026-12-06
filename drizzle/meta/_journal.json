@@ -134,6 +134,13 @@
             "when": 1791161966539,
             "tag": "0018_webhooks",
             "breakpoints": true
+        },
+        {
+            "idx": 19,
+            "version": "7",
+            "when": 1791200000000,
+            "tag": "0019_account_issuer_nullable",
+            "breakpoints": true
         }
     ]
 }

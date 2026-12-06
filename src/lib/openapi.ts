@@ -1,28 +1,25 @@
 import type { RouteTable } from './compat/http';
-import type { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 
 import {
-	ApiKeyCreate,
-	ApiKeyView,
-	ClientCreate,
-	ClientUpdate,
-	ContactCreate,
-	ContactUpdate,
-	TicketCreate,
-	TicketUpdate,
-	UpdateCreate
+	API_KEY_SCOPES,
+	HOLD_REASONS,
+	ThemeId,
+	TicketPriority,
+	TicketStatus
 } from '$lib/shared';
 
 // OpenAPI 3.1 for the public REST API (Phase 2, row 1).
 //
-// The request/response schemas are the SHARED Zod schemas — the same objects
-// the routes validate against — converted with zod-to-json-schema (the
-// maintained zod -> JSON Schema bridge, no fork needed). Paths are a curated
-// list (key management + the clients/contacts/tickets/updates core) described
-// by hand; the wire shapes come from the schemas, so spec and validation
-// cannot drift on the fields that matter. Served at GET /v1/openapi.json
-// with the bearer security scheme.
+// The request/response schema shapes are hand-written next to the SHARED
+// Zod schemas (the objects the routes validate against): the
+// zod-to-json-schema bridge parses v3 objects only (its 3.25.2 runtime
+// returns {} for a v4 object) and no v4-native bridge exists on the
+// registry (checked 12-06), while the validation layer is v4. Enum values
+// are pulled from the same const arrays the schemas use, and
+// openapi.test.ts pins every spec object's field set to the v4 shape, so
+// a renamed or added field fails the gate. Paths are a curated list (key
+// management + the clients/contacts/tickets/updates core) described by
+// hand. Served at GET /v1/openapi.json with the bearer security scheme.
 
 type SchemaName =
 	| 'ApiKeyCreate'
@@ -35,19 +32,151 @@ type SchemaName =
 	| 'TicketUpdate'
 	| 'UpdateCreate';
 
-// ZodTypeAny (not the concrete objects): the shared schemas include
-// transform-bearing members (e.g. .trim() on the key name) that widen to
-// ZodEffects, and the generator's overloads don't like that union.
-const SCHEMAS: Record<SchemaName, z.ZodTypeAny> = {
-	ApiKeyCreate,
-	ApiKeyView,
-	ClientCreate,
-	ClientUpdate,
-	ContactCreate,
-	ContactUpdate,
-	TicketCreate,
-	TicketUpdate,
-	UpdateCreate
+const DATE = { type: 'string', format: 'date-time' } as const;
+const NULLABLE_DATE = { anyOf: [{ ...DATE }, { type: 'null' }] } as const;
+const NULLABLE_ID = { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] } as const;
+
+const BRANDING = {
+	type: 'object',
+	properties: {
+		themeId: { enum: [...ThemeId.options] },
+		accent: { type: 'string', pattern: '^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$' },
+		logoUrl: {
+			anyOf: [
+				{ type: 'string', format: 'uri', maxLength: 2048 },
+				{ type: 'string', pattern: '^client-logo-[a-z0-9-]{6,64}$' }
+			]
+		}
+	}
+} as const;
+
+const EMAIL_DOMAIN = {
+	type: 'string',
+	minLength: 1,
+	maxLength: 253,
+	pattern: '^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$'
+} as const;
+
+const TAGS = { type: 'array', items: { type: 'string', minLength: 1, maxLength: 50 }, maxItems: 20 } as const;
+
+// Hand-written 3.1 shapes mirroring the shared Zod schemas (see the file
+// header for why the bridge is gone): the enum values come from the same
+// const arrays the schemas use, and openapi.test.ts pins the field sets.
+const SCHEMAS: Record<SchemaName, Record<string, unknown>> = {
+	ApiKeyCreate: {
+		type: 'object',
+		properties: {
+			name: { type: 'string', minLength: 1, maxLength: 100 },
+			scopes: {
+				type: 'array',
+				items: { enum: [...API_KEY_SCOPES] },
+				minItems: 1,
+				maxItems: API_KEY_SCOPES.length
+			},
+			expiresAt: { ...NULLABLE_DATE }
+		},
+		required: ['name', 'scopes']
+	},
+	ApiKeyView: {
+		type: 'object',
+		properties: {
+			id: { type: 'string' },
+			name: { type: 'string' },
+			prefix: { type: 'string' },
+			scopes: { type: 'array', items: { type: 'string' } },
+			createdAt: { ...DATE },
+			lastUsedAt: { ...NULLABLE_DATE },
+			expiresAt: { ...NULLABLE_DATE },
+			revokedAt: { ...NULLABLE_DATE }
+		},
+		required: ['id', 'name', 'prefix', 'scopes', 'createdAt', 'lastUsedAt', 'expiresAt', 'revokedAt']
+	},
+	ClientCreate: {
+		type: 'object',
+		properties: {
+			name: { type: 'string', minLength: 1, maxLength: 200 },
+			domain: { type: 'string', maxLength: 253 },
+			slaPolicyId: { ...NULLABLE_ID },
+			branding: { ...BRANDING },
+			selfRegDomains: {
+				type: 'array',
+				items: { ...EMAIL_DOMAIN },
+				minItems: 1,
+				maxItems: 10
+			}
+		},
+		required: ['name']
+	},
+	ClientUpdate: {
+		type: 'object',
+		properties: {
+			name: { type: 'string', minLength: 1, maxLength: 200 },
+			domain: { type: 'string', maxLength: 253 },
+			slaPolicyId: { ...NULLABLE_ID },
+			branding: { ...BRANDING },
+			selfRegDomains: {
+				anyOf: [
+					{ type: 'array', items: { ...EMAIL_DOMAIN }, minItems: 1, maxItems: 10 },
+					{ type: 'null' }
+				]
+			}
+		}
+	},
+	ContactCreate: {
+		type: 'object',
+		properties: {
+			name: { type: 'string', minLength: 1, maxLength: 200 },
+			email: { type: 'string', format: 'email', maxLength: 254 },
+			phone: { type: 'string', maxLength: 40 }
+		},
+		required: ['name', 'email']
+	},
+	ContactUpdate: {
+		type: 'object',
+		properties: {
+			name: { type: 'string', minLength: 1, maxLength: 200 },
+			email: { type: 'string', format: 'email', maxLength: 254 },
+			phone: { type: 'string', maxLength: 40 }
+		}
+	},
+	TicketCreate: {
+		type: 'object',
+		properties: {
+			clientId: { type: 'string', minLength: 1 },
+			subject: { type: 'string', minLength: 1, maxLength: 300 },
+			body: { type: 'string', maxLength: 50000 },
+			priority: { enum: [...TicketPriority.options] },
+			assignedTo: { ...NULLABLE_ID },
+			tags: { ...TAGS }
+		},
+		required: ['clientId', 'subject']
+	},
+	TicketUpdate: {
+		type: 'object',
+		properties: {
+			clientId: { type: 'string', minLength: 1 },
+			slaPolicyId: { ...NULLABLE_ID },
+			subject: { type: 'string', minLength: 1, maxLength: 300 },
+			status: { enum: [...TicketStatus.options] },
+			holdOn: { anyOf: [{ enum: [...HOLD_REASONS] }, { type: 'null' }] },
+			priority: { enum: [...TicketPriority.options] },
+			assignedTo: { ...NULLABLE_ID },
+			tags: { ...TAGS }
+		}
+	},
+	UpdateCreate: {
+		type: 'object',
+		properties: {
+			kind: { enum: ['public', 'internal'] },
+			body: { type: 'string', minLength: 1, maxLength: 100000 },
+			uploadIds: {
+				type: 'array',
+				items: { type: 'string', minLength: 1, maxLength: 64 },
+				maxItems: 10
+			}
+		},
+		required: ['body']
+	}
 };
 
 function ref(name: SchemaName): Record<string, unknown> {
@@ -92,9 +221,9 @@ function json(content: Record<string, unknown>) {
 	return { 'application/json': { schema: content } };
 }
 
-// zod-to-json-schema's 'openApi3' target emits 3.0-style `nullable: true`,
-// which is invalid in a 3.1 document — normalize to the 3.1 `anyOf` form so
-// the served spec is genuinely 3.1-valid.
+// Guard for a genuinely 3.1 document: normalize any 3.0-style
+// `nullable: true` that slips into the hand-written shapes to the 3.1
+// anyOf-null form.
 function toOpenApi31(node: unknown): unknown {
 	if (Array.isArray(node)) return node.map(toOpenApi31);
 	if (node === null || typeof node !== 'object') return node;
@@ -148,7 +277,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
 			schemas: Object.fromEntries(
 				(Object.keys(SCHEMAS) as SchemaName[]).map((name) => [
 					name,
-					toOpenApi31(zodToJsonSchema(SCHEMAS[name], { target: 'openApi3', $refStrategy: 'none' }))
+					toOpenApi31(SCHEMAS[name])
 				])
 			)
 		},
