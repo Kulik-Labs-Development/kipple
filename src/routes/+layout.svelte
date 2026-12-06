@@ -228,7 +228,7 @@ import { agentThemes } from '$lib/shared/themes';
 							</label>
 							<label class="menu-row">
 								<span class="presence-label">
-									<span class="presence-dot" class:dot-{presence}></span>
+									<span class="presence-dot" class:list={[`dot-${presence}`]}></span>
 									presence
 								</span>
 								<select bind:value={presence} onchange={() => changePresence(presence)}>

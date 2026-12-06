@@ -36,7 +36,7 @@
 		return { kind: 'all' };
 	}
 
-	let rail = $state<RailSel>(() => parseRail(page.url.searchParams));
+	let rail = $derived(parseRail(page.url.searchParams));
 	let sort = $state<SortMode>('recent');
 
 	const railHref = (sel: RailSel): string => {
