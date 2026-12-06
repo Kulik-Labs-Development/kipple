@@ -22,10 +22,19 @@ export interface SessionUser {
 	id: string;
 	name: string;
 	email: string;
+	emailVerified: boolean;
 	role: string;
+	presence: string;
+	authSource: string;
 	image: string | null;
+	phone?: string | null;
+	address?: string | null;
+	office?: string | null;
+	// MFA on first login (issue #32): true until the invited account enrolls
+	// a TOTP device; the API blocks everything but setup + /v1/me.
 	mfaRequired: boolean;
-	presence: string | null;
+	// Self-service magic-link login (issue #98): off by default, per account.
+	magicLinkEnabled: boolean;
 }
 
 export interface MeResponse {
@@ -36,7 +45,12 @@ export interface MeResponse {
 	instanceName: string | null;
 	ssoEnabled: boolean;
 	contactId: string | null;
-	primaryClient: { id: string; name: string; domain: string | null } | null;
+	primaryClient: {
+		id: string;
+		name: string;
+		domain: string | null;
+		branding: ClientBranding | null;
+	} | null;
 	preferences: { theme: string | null; colorMode: ColorMode };
 }
 
@@ -64,10 +78,18 @@ export interface TicketRow {
 	slaResolvedAt?: string | null;
 }
 
+export interface ClientBranding {
+	themeId?: string;
+	accent?: string;
+	logoUrl?: string;
+}
+
 export interface ClientRow {
 	id: string;
 	name: string;
 	domain: string | null;
+	branding: ClientBranding | null;
+	selfRegDomains: string[] | null;
 }
 
 export interface StaffRow {
@@ -172,6 +194,213 @@ export interface SlaConfig {
 	policies: SlaPolicy[];
 }
 
+// --- settings (R-02) — profile + superuser panel types ------------------
+
+export interface InviteRow {
+	id: string;
+	email: string;
+	role: string;
+	createdAt: string;
+	expiresAt: string;
+}
+
+export interface ProfileRow {
+	name: string;
+	email: string;
+	phone: string | null;
+	address: string | null;
+	office: string | null;
+	image: string | null;
+}
+
+export interface InstanceDefaultsView {
+	agentTheme: string | null;
+	portalTheme: string | null;
+}
+
+export interface UploadSettingsView {
+	maxMb: number;
+	allowedMimes: string[];
+}
+
+export interface HoldSettingsView {
+	autoCloseDays: number | null;
+	warnDays: number | null;
+}
+
+export interface SlaPolicyInput {
+	name: string;
+	isDefault?: boolean;
+	targets: SlaPolicy['targets'];
+}
+
+export interface EmailTemplate {
+	id: string;
+	key: string;
+	name: string;
+	subject: string;
+	body: string;
+	enabled: boolean;
+}
+
+export interface EmailTemplateInput {
+	key: string;
+	name: string;
+	subject?: string;
+	body?: string;
+	enabled?: boolean;
+}
+
+// Outbound mail settings (superuser panel). The API answers with masked
+// credentials (hasAuth/hasSecret flags only); a blank password/clientSecret
+// on save means "keep the stored value" when the identity (username /
+// client+tenant) is unchanged.
+export interface EmailSettingsView {
+	configured: boolean;
+	domain: string;
+	provider: 'smtp' | 'm365' | null;
+	smtp: {
+		host: string;
+		port: number;
+		secure: boolean;
+		startTls: boolean;
+		from: string;
+		fromName: string;
+		hasAuth: boolean;
+	} | null;
+	m365: {
+		tenantId: string;
+		clientId: string;
+		senderAddress: string;
+		mode: 'graph' | 'smtp';
+		hasSecret: boolean;
+	} | null;
+}
+
+export interface EmailSettingsInput {
+	domain?: string;
+	provider?: 'smtp' | 'm365';
+	smtp?: {
+		host: string;
+		port?: number;
+		secure?: boolean;
+		startTls?: boolean;
+		from: string;
+		fromName?: string;
+		auth?: { username: string; password?: string } | null;
+	} | null;
+	m365?: {
+		tenantId: string;
+		clientId: string;
+		clientSecret?: string;
+		senderAddress: string;
+		mode: 'graph' | 'smtp';
+	} | null;
+}
+
+export interface ProviderStatusView {
+	ok: boolean;
+	detail: string;
+}
+
+export interface RuleMatch {
+	event: string;
+	status?: string;
+	fromStatus?: string;
+	priority?: string;
+	clientId?: string;
+	tags?: string[];
+	staffOnly?: boolean;
+}
+
+export type RuleAction =
+	| { type: 'send_template'; templateKey: string }
+	| { type: 'assign'; userId: string }
+	| { type: 'add_tag'; tags: string[] }
+	| { type: 'set_status'; status: string }
+	| { type: 'webhook'; url: string; secret?: string };
+
+export interface RuleRow {
+	id: string;
+	name: string;
+	enabled: boolean;
+	match: RuleMatch;
+	action: RuleAction;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export interface RuleInput {
+	name: string;
+	enabled?: boolean;
+	match: RuleMatch;
+	action: RuleAction;
+}
+
+export interface RuleTestMatch {
+	ruleId: string;
+	name: string;
+	enabled: boolean;
+	matches: boolean;
+	match: RuleMatch;
+	action: RuleAction;
+}
+
+export interface ApiKeyRow {
+	id: string;
+	name: string;
+	prefix: string;
+	scopes: string[];
+	createdAt: string;
+	lastUsedAt: string | null;
+	expiresAt: string | null;
+	revokedAt: string | null;
+}
+
+export const API_KEY_SCOPES = [
+	'tickets:read',
+	'tickets:write',
+	'clients:read',
+	'clients:write',
+	'contacts:read',
+	'contacts:write',
+	'time:read',
+	'time:write'
+] as const;
+
+export interface WebhookView {
+	id: string;
+	url: string;
+	events: string[];
+	enabled: boolean;
+	hasSecret: boolean;
+	lastStatus: string | null;
+	lastError: string | null;
+	lastDeliveredAt: string | null;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export interface WebhookDeliveryView {
+	id: string;
+	webhookId: string;
+	event: string;
+	ticketId: string | null;
+	payloadPreview: string;
+	status: 'queued' | 'sent' | 'failed';
+	error: string | null;
+	attempts: number;
+	nextTryAt: string | null;
+	sentAt: string | null;
+	createdAt: string;
+}
+
+export interface InboundSourceView {
+	source: string;
+	enabled: boolean;
+	url: string | null;
+}
+
 export interface KippleApi {
 	me(): Promise<MeResponse | null>;
 	// Query params mirror the /v1/tickets list filters (AND-combined
@@ -227,12 +456,132 @@ export interface KippleApi {
 		theme?: string | null;
 		colorMode?: ColorMode;
 	}): Promise<unknown>;
+	// --- settings (R-02): profile -------------------------------------------
+	patchProfile(body: {
+		name?: string;
+		email?: string;
+		phone?: string | null;
+		address?: string | null;
+		office?: string | null;
+	}): Promise<{ profile: ProfileRow }>;
+	changePassword(body: {
+		currentPassword: string;
+		newPassword: string;
+	}): Promise<{ success: boolean }>;
+	uploadAvatar(file: File): Promise<{ image: string }>;
+	deleteAvatar(): Promise<{ image: null }>;
+	setMagicLink(enabled: boolean): Promise<{ enabled: boolean }>;
+	// --- settings (R-02): instance -------------------------------------------
+	instanceDefaults(): Promise<InstanceDefaultsView>;
+	patchInstanceDefaults(body: {
+		agentTheme?: string | null;
+		portalTheme?: string | null;
+	}): Promise<InstanceDefaultsView>;
+	uploadSettings(): Promise<UploadSettingsView>;
+	patchUploadSettings(body: { maxMb?: number; allowedMimes?: string[] }): Promise<UploadSettingsView>;
+	holdSettings(): Promise<HoldSettingsView>;
+	patchHoldSettings(body: {
+		autoCloseDays?: number | null;
+		warnDays?: number | null;
+	}): Promise<HoldSettingsView>;
+	// --- settings (R-02): staff + invites ------------------------------------
+	createUser(input: {
+		name: string;
+		email: string;
+		password: string;
+		role?: 'admin' | 'agent';
+	}): Promise<{ id: string; name: string; email: string; role: string }>;
+	deleteUser(id: string): Promise<{ id: string; deleted: boolean }>;
+	assignUserClient(
+		id: string,
+		clientId: string | null
+	): Promise<{ id: string; clientId: string | null }>;
+	setUserRole(id: string, role: string): Promise<{ id: string; role: string }>;
+	instanceInvites(): Promise<{ enabled: boolean }>;
+	setInstanceInvites(body: { enabled: boolean }): Promise<{ enabled: boolean }>;
+	createInvite(body: { email: string; role?: 'admin' | 'agent' }): Promise<InviteRow>;
+	listInvites(): Promise<InviteRow[]>;
+	revokeInvite(id: string): Promise<void>;
+	// --- settings (R-02): SLA --------------------------------------------------
+	slaSetEnabled(enabled: boolean): Promise<{ enabled: boolean }>;
+	slaSetBusinessHours(
+		businessHours: SlaConfig['businessHours']
+	): Promise<SlaConfig['businessHours']>;
+	slaCreatePolicy(body: SlaPolicyInput): Promise<SlaPolicy>;
+	slaPatchPolicy(id: string, body: Partial<SlaPolicyInput>): Promise<SlaPolicy>;
+	slaDeletePolicy(id: string): Promise<void>;
+	// --- settings (R-02): email + templates ------------------------------------
+	listTemplates(): Promise<EmailTemplate[]>;
+	createTemplate(body: EmailTemplateInput): Promise<EmailTemplate>;
+	patchTemplate(key: string, body: Partial<EmailTemplateInput>): Promise<EmailTemplate>;
+	deleteTemplate(key: string): Promise<void>;
+	previewTemplate(
+		key: string,
+		ticketId?: string | null
+	): Promise<{ subject: string; body: string }>;
+	emailSettings(): Promise<EmailSettingsView>;
+	saveEmailSettings(body: EmailSettingsInput): Promise<EmailSettingsView>;
+	testEmailConnection(body: EmailSettingsInput): Promise<ProviderStatusView>;
+	outboxProvider(): Promise<{ configured: boolean; status: ProviderStatusView }>;
+	outboxTestSend(to: string): Promise<{ id: string; status: string }>;
+	// --- settings (R-02): automation --------------------------------------------
+	listRules(): Promise<RuleRow[]>;
+	createRule(body: RuleInput): Promise<RuleRow>;
+	patchRule(id: string, body: Partial<RuleInput>): Promise<RuleRow>;
+	deleteRule(id: string): Promise<void>;
+	testRules(body: {
+		ticketId: string;
+		event: string;
+		fromStatus?: string;
+		actorRole?: string;
+	}): Promise<{ ticketId: string; event: string; matches: RuleTestMatch[] }>;
+	// --- settings (R-02): api keys ------------------------------------------------
+	listApiKeys(): Promise<ApiKeyRow[]>;
+	createApiKey(body: {
+		name: string;
+		scopes: string[];
+		expiresAt?: string | null;
+	}): Promise<ApiKeyRow & { key: string }>;
+	revokeApiKey(id: string): Promise<ApiKeyRow>;
+	// --- settings (R-02): webhooks + inbound ----------------------------------------
+	listWebhooks(): Promise<WebhookView[]>;
+	createWebhook(body: { url: string; events: string[]; enabled?: boolean }): Promise<WebhookView>;
+	patchWebhook(
+		id: string,
+		body: { url?: string; events?: string[]; enabled?: boolean }
+	): Promise<WebhookView>;
+	deleteWebhook(id: string): Promise<void>;
+	testWebhook(id: string): Promise<{ id: string; status: string }>;
+	listWebhookDeliveries(opts?: {
+		webhookId?: string;
+		status?: string;
+		limit?: number;
+	}): Promise<WebhookDeliveryView[]>;
+	retryWebhookDelivery(id: string): Promise<WebhookDeliveryView>;
+	inboundWebhooks(): Promise<{ defaultClientId: string | null; sources: InboundSourceView[] }>;
+	setInboundDefaultClient(clientId: string | null): Promise<{ defaultClientId: string | null }>;
+	patchInboundSource(
+		source: string,
+		body: { enabled?: boolean; rotate?: boolean }
+	): Promise<InboundSourceView>;
+	// --- settings (R-02): clients -----------------------------------------------------
+	createClient(body: { name: string; domain?: string; branding?: ClientBranding }): Promise<ClientRow>;
+	updateClient(
+		id: string,
+		body: { branding?: ClientBranding | null; selfRegDomains?: string[] | null }
+	): Promise<ClientRow>;
+	uploadClientLogo(id: string, file: File): Promise<{ logoUrl: string }>;
+	deleteClientLogo(id: string): Promise<{ logoUrl: null }>;
 }
 
 export function makeApi(fetcher: Fetcher): KippleApi {
 	async function request<T>(path: string, init?: RequestInit): Promise<T> {
 		const headers = new Headers(init?.headers);
-		if (init?.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
+		// FormData supplies its own content-type (with the multipart boundary);
+	// a JSON content-type on a FormData body breaks the multipart encoding.
+	const isFormData = typeof FormData !== 'undefined' && init?.body instanceof FormData;
+	if (init?.body && !isFormData && !headers.has('content-type'))
+		headers.set('content-type', 'application/json');
 		const res = await fetcher(path, { ...init, headers });
 		if (res.status === 204) return undefined as T;
 		const text = await res.text();
@@ -334,6 +683,184 @@ export function makeApi(fetcher: Fetcher): KippleApi {
 				body: JSON.stringify({ email, password, callbackURL: '/' })
 			}),
 		signOut: () => request('/v1/auth/sign-out', { method: 'POST' }),
+	patchProfile: (body) =>
+		request('/v1/me/profile', {
+			method: 'POST',
+			body: JSON.stringify(body)
+		}),
+	changePassword: (body) =>
+		request('/v1/auth/change-password', {
+			method: 'POST',
+			body: JSON.stringify(body)
+		}),
+	uploadAvatar: (file) => {
+		const form = new FormData();
+		form.append('file', file);
+		return request('/v1/me/avatar', { method: 'POST', body: form });
+	},
+	deleteAvatar: () => request('/v1/me/avatar', { method: 'DELETE' }),
+	setMagicLink: (enabled) =>
+		request('/v1/me/magic-link', {
+			method: 'POST',
+			body: JSON.stringify({ enabled })
+		}),
+	instanceDefaults: () => request('/v1/instance/defaults'),
+	patchInstanceDefaults: (body) =>
+		request('/v1/instance/defaults', {
+			method: 'POST',
+			body: JSON.stringify(body)
+		}),
+	uploadSettings: () => request('/v1/instance/uploads'),
+	patchUploadSettings: (body) =>
+		request('/v1/instance/uploads', {
+			method: 'POST',
+			body: JSON.stringify(body)
+		}),
+	holdSettings: () => request('/v1/holds'),
+	patchHoldSettings: (body) =>
+		request('/v1/holds', {
+			method: 'POST',
+			body: JSON.stringify(body)
+		}),
+	createUser: (input) =>
+		request('/v1/users', { method: 'POST', body: JSON.stringify(input) }),
+	deleteUser: (id) =>
+		request(`/v1/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+	assignUserClient: (id, clientId) =>
+		request(`/v1/users/${encodeURIComponent(id)}`, {
+			method: 'PATCH',
+			body: JSON.stringify({ clientId })
+		}),
+	setUserRole: (id, role) =>
+		request(`/v1/users/${encodeURIComponent(id)}/role`, {
+			method: 'POST',
+			body: JSON.stringify({ role })
+		}),
+	instanceInvites: () => request('/v1/instance/invites'),
+	setInstanceInvites: (body) =>
+		request('/v1/instance/invites', {
+			method: 'POST',
+			body: JSON.stringify(body)
+		}),
+	createInvite: (body) =>
+		request('/v1/invites', { method: 'POST', body: JSON.stringify(body) }),
+	listInvites: () => request('/v1/invites'),
+	revokeInvite: (id) =>
+		request(`/v1/invites/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+	slaSetEnabled: (enabled) =>
+		request('/v1/sla/settings', {
+			method: 'POST',
+			body: JSON.stringify({ enabled })
+		}),
+	slaSetBusinessHours: (businessHours) =>
+		request('/v1/sla/business-hours', {
+			method: 'POST',
+			body: JSON.stringify(businessHours)
+		}),
+	slaCreatePolicy: (body) =>
+		request('/v1/sla/policies', { method: 'POST', body: JSON.stringify(body) }),
+	slaPatchPolicy: (id, body) =>
+		request(`/v1/sla/policies/${encodeURIComponent(id)}`, {
+			method: 'PATCH',
+			body: JSON.stringify(body)
+		}),
+	slaDeletePolicy: (id) =>
+		request(`/v1/sla/policies/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+	listTemplates: () => request('/v1/email/templates'),
+	createTemplate: (body) =>
+		request('/v1/email/templates', { method: 'POST', body: JSON.stringify(body) }),
+	patchTemplate: (key, body) =>
+		request(`/v1/email/templates/${encodeURIComponent(key)}`, {
+			method: 'PATCH',
+			body: JSON.stringify(body)
+		}),
+	deleteTemplate: (key) =>
+		request(`/v1/email/templates/${encodeURIComponent(key)}`, { method: 'DELETE' }),
+	previewTemplate: (key, ticketId) =>
+		request('/v1/email/templates/preview', {
+			method: 'POST',
+			body: JSON.stringify({ key, ticketId: ticketId ?? undefined })
+		}),
+	emailSettings: () => request('/v1/email'),
+	saveEmailSettings: (body) =>
+		request('/v1/email', { method: 'POST', body: JSON.stringify(body) }),
+	testEmailConnection: (body) =>
+		request('/v1/email/test-connection', {
+			method: 'POST',
+			body: JSON.stringify(body)
+		}),
+	outboxProvider: () => request('/v1/outbox/provider'),
+	outboxTestSend: (to) =>
+		request('/v1/outbox/test', { method: 'POST', body: JSON.stringify({ to }) }),
+	listRules: () => request('/v1/rules'),
+	createRule: (body) =>
+		request('/v1/rules', { method: 'POST', body: JSON.stringify(body) }),
+	patchRule: (id, body) =>
+		request(`/v1/rules/${encodeURIComponent(id)}`, {
+			method: 'PATCH',
+			body: JSON.stringify(body)
+		}),
+	deleteRule: (id) =>
+		request(`/v1/rules/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+	testRules: (body) =>
+		request('/v1/rules/test', { method: 'POST', body: JSON.stringify(body) }),
+	listApiKeys: () => request('/v1/keys'),
+	createApiKey: (body) =>
+		request('/v1/keys', { method: 'POST', body: JSON.stringify(body) }),
+	revokeApiKey: (id) =>
+		request(`/v1/keys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+	listWebhooks: () => request('/v1/webhooks'),
+	createWebhook: (body) =>
+		request('/v1/webhooks', { method: 'POST', body: JSON.stringify(body) }),
+	patchWebhook: (id, body) =>
+		request(`/v1/webhooks/${encodeURIComponent(id)}`, {
+			method: 'PATCH',
+			body: JSON.stringify(body)
+		}),
+	deleteWebhook: (id) =>
+		request(`/v1/webhooks/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+	testWebhook: (id) =>
+		request(`/v1/webhooks/${encodeURIComponent(id)}/test`, { method: 'POST' }),
+	listWebhookDeliveries: (opts) => {
+		const params = new URLSearchParams();
+		if (opts?.webhookId) params.set('webhookId', opts.webhookId);
+		if (opts?.status) params.set('status', opts.status);
+		if (opts?.limit) params.set('limit', String(opts.limit));
+		const qs = params.toString();
+		return request(`/v1/webhooks/deliveries${qs ? `?${qs}` : ''}`);
+	},
+	retryWebhookDelivery: (id) =>
+		request(`/v1/webhooks/deliveries/${encodeURIComponent(id)}/retry`, {
+			method: 'POST'
+		}),
+	inboundWebhooks: () => request('/v1/webhooks/inbound'),
+	setInboundDefaultClient: (clientId) =>
+		request('/v1/webhooks/inbound', {
+			method: 'POST',
+			body: JSON.stringify({ clientId })
+		}),
+	patchInboundSource: (source, body) =>
+		request(`/v1/webhooks/inbound/${encodeURIComponent(source)}`, {
+			method: 'POST',
+			body: JSON.stringify(body)
+		}),
+	createClient: (body) =>
+		request('/v1/clients', { method: 'POST', body: JSON.stringify(body) }),
+	updateClient: (id, body) =>
+		request(`/v1/clients/${encodeURIComponent(id)}`, {
+			method: 'PATCH',
+			body: JSON.stringify(body)
+		}),
+	uploadClientLogo: (id, file) => {
+		const form = new FormData();
+		form.append('file', file);
+		return request(`/v1/clients/${encodeURIComponent(id)}/logo`, {
+			method: 'POST',
+			body: form
+		});
+	},
+	deleteClientLogo: (id) =>
+		request(`/v1/clients/${encodeURIComponent(id)}/logo`, { method: 'DELETE' }),
 		savePreferences: (body) =>
 			request('/v1/preferences', {
 				method: 'PATCH',

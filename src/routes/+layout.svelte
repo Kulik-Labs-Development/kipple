@@ -8,6 +8,8 @@ import { page } from '$app/state';
 
 	import NewTicket from '$lib/components/NewTicket.svelte';
 	import NotificationBell from '$lib/components/NotificationBell.svelte';
+	import SettingsDrawer, type { DrawerPanel } from '$lib/components/SettingsDrawer.svelte';
+	import SettingsPanel from '$lib/components/SettingsPanel.svelte';
 	import Statusbar from '$lib/components/Statusbar.svelte';
 	import { api, type ClientRow } from '$lib/api-client';
 	import { formatClock } from '$lib/format';
@@ -15,6 +17,7 @@ import { page } from '$app/state';
 		initialsOf,
 		PRESENCE_VALUES,
 		search as searchStore,
+		selectedTicket,
 		type Presence
 	} from '$lib/queue';
 	import { activeTimer, startTimerPolling, toggleTimer } from '$lib/timer';
@@ -28,6 +31,7 @@ import { agentThemes } from '$lib/shared/themes';
 	let { data, children }: { data: PageData; children: Snippet } = $props();
 	const me = data.me;
 	const isStaff = me ? me.user.role !== 'contact' : false;
+	const isSuperuser = me ? me.user.role === 'superuser' : false;
 
 	// Presence rides the SSE stream (M2 = presence parity, the M1 endpoint).
 
@@ -212,6 +216,33 @@ import { agentThemes } from '$lib/shared/themes';
 	}
 
 	let menuOpen = $state(false);
+
+	// System settings (legacy WorkspaceView): the 28px expander rail and
+	// the drawer are superuser-only. The highlighted drawer row IS the URL
+	// (/settings/<panel>); clients + self-registration open the /clients
+	// page (the legacy view state, ported as a route).
+	let drawerOpen = $state(false);
+	let showProfile = $state(false);
+	const drawerPanel = $derived(
+		page.url.pathname.startsWith('/settings/')
+			? page.url.pathname.slice('/settings/'.length) as DrawerPanel
+			: null
+	);
+
+	// The URL-selected ticket feeds the settings surfaces that preview or
+	// test against it (automation) — the shared store mirrors the legacy
+	// WorkspaceView selectedId prop drill-down.
+	$effect(() => {
+		selectedTicket.set(selectedTicketId());
+	});
+
+	function openPanel(panel: DrawerPanel) {
+		if (panel === 'clients' || panel === 'selfReg') {
+			void goto('/clients');
+			return;
+		}
+		void goto(`/settings/${panel}`);
+	}
 </script>
 
 {#if me && isStaff}
@@ -261,6 +292,7 @@ import { agentThemes } from '$lib/shared/themes';
 					{#if menuOpen}
 						<span class="menu-scrim" onclick={() => (menuOpen = false)}></span>
 						<div class="user-menu">
+							<button class="menu-profile" onclick={() => { menuOpen = false; showProfile = true; }}>profile</button>
 							<label class="menu-row">
 								<span>theme (default = company setting)</span>
 								<select bind:value={theme} onchange={() => changeTheme(theme)}>
@@ -294,7 +326,24 @@ import { agentThemes } from '$lib/shared/themes';
 				</div>
 			</div>
 		</header>
-		<div class="body">
+		<div class="body" class:body-rail={isSuperuser} class:body-drawer={isSuperuser && drawerOpen}>
+		{#if isSuperuser}
+			<aside class="settings-rail">
+				<button class="settings-rail-btn" class:open={drawerOpen} aria-label="system" title="system" onclick={() => (drawerOpen = !drawerOpen)}>
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+				</button>
+			</aside>
+		{/if}
+		{#if isSuperuser && drawerOpen}
+			<SettingsDrawer
+				current={drawerPanel}
+				onOpen={(panel) => openPanel(panel)}
+				onClose={() => {
+					drawerOpen = false;
+					if (drawerPanel) void goto('/');
+				}}
+			/>
+		{/if}
 			<main class="main">
 				{@render children()}
 			</main>
@@ -305,6 +354,14 @@ import { agentThemes } from '$lib/shared/themes';
 			userEmail={me.user.email}
 		/>
 	</div>
+	{#if showProfile && me}
+		<SettingsPanel
+			user={me.user}
+			ssoEnabled={me.ssoEnabled}
+			onProfileSaved={() => void invalidateAll()}
+			onClose={() => (showProfile = false)}
+		/>
+	{/if}
 	{#if showNewTicket}
 		<NewTicket
 			clients={clients}

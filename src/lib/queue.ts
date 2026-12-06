@@ -219,3 +219,9 @@ export function parseRail(params: URLSearchParams): RailSel {
 
 // Shared by the topbar input (layout) and the queue view (page).
 export const search: Writable<string> = writable('');
+
+// The ticket the queue has selected (driven by the URL in the layout —
+// /tickets/:id). Settings surfaces that preview or test against the
+// selected ticket (automation templates + rule tests) read it from here,
+// mirroring the legacy WorkspaceView selectedId prop drill-down.
+export const selectedTicket: Writable<string | null> = writable(null);
