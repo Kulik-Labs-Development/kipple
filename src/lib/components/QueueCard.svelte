@@ -15,12 +15,16 @@
 		clientName,
 		assigneeName,
 		slaEnabled,
+		selected = false,
 		onopen
 	}: {
 		ticket: QueueTicket;
 		clientName: string;
 		assigneeName: string;
 		slaEnabled: boolean;
+		/** F-17: the slide-over selection rides the accent bar (legacy
+		 *  QueuePane active card). */
+		selected?: boolean;
 		onopen: (id: string) => void;
 	} = $props();
 
@@ -29,7 +33,7 @@
 	const prioHot = $derived(ticket.priority === 'high' || ticket.priority === 'urgent');
 </script>
 
-<button class="qcard" onclick={() => onopen(ticket.id)}>
+<button class="qcard" class:selected={selected} onclick={() => onopen(ticket.id)}>
 	<div class="qcard-row1">
 		<span class="qled {statusLedClass(ticket.status)}"></span>
 		<span class="qstatus">{ticket.status}</span>

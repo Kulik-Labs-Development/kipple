@@ -204,5 +204,18 @@ export function initialsOf(name: string): string {
 	);
 }
 
+// The rail selection from the URL query string (deep links + refresh
+// survive; the queue page and the slide-over page share the parse).
+export function parseRail(params: URLSearchParams): RailSel {
+	const status = params.get('status');
+	if (status && (TICKET_STATUSES as readonly string[]).includes(status)) {
+		return { kind: 'status', status };
+	}
+	const clientId = params.get('client');
+	if (clientId) return { kind: 'client', clientId };
+	if (params.get('mine') === '1') return { kind: 'mine' };
+	return { kind: 'all' };
+}
+
 // Shared by the topbar input (layout) and the queue view (page).
 export const search: Writable<string> = writable('');

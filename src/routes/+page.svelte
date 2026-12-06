@@ -8,12 +8,12 @@
 	import {
 		filterQueue,
 		overdueCount,
+		parseRail,
 		queueCounts,
 		search as searchStore,
 		SORT_LABEL,
 		SORT_ORDER,
 		sortTickets,
-		TICKET_STATUSES,
 		type RailSel,
 		type SortMode
 	} from '$lib/queue';
@@ -25,17 +25,6 @@
 	// /?mine=1) so deep links + refresh survive; clicking a row
 	// navigates. The topbar search (shared store) narrows subject
 	// within the selection (legacy behavior).
-	function parseRail(params: URLSearchParams): RailSel {
-		const status = params.get('status');
-		if (status && (TICKET_STATUSES as readonly string[]).includes(status)) {
-			return { kind: 'status', status };
-		}
-		const clientId = params.get('client');
-		if (clientId) return { kind: 'client', clientId };
-		if (params.get('mine') === '1') return { kind: 'mine' };
-		return { kind: 'all' };
-	}
-
 	let rail = $derived(parseRail(page.url.searchParams));
 	let sort = $state<SortMode>('recent');
 
@@ -70,7 +59,10 @@
 	}
 
 	function openTicket(id: string) {
-		goto(`/tickets/${id}`);
+		// The rail selection (query string) survives the ticket switch — the
+		// slide-over page renders the same filtered queue under the panel.
+		const qs = page.url.searchParams.toString();
+		goto(`/tickets/${id}${qs ? `?${qs}` : ''}`);
 	}
 </script>
 
@@ -102,6 +94,7 @@
 						ticket.assignedTo ? (staffNames.get(ticket.assignedTo) ?? '—') : '—'
 					}
 					slaEnabled={data.slaEnabled}
+					selected={false}
 					onopen={openTicket}
 				/>
 			{/each}
