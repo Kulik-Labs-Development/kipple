@@ -209,7 +209,7 @@ export function initialsOf(name: string): string {
 export function parseRail(params: URLSearchParams): RailSel {
 	const status = params.get('status');
 	if (status && (TICKET_STATUSES as readonly string[]).includes(status)) {
-		return { kind: 'status', status };
+		return { kind: 'status', status: status as (typeof TICKET_STATUSES)[number] };
 	}
 	const clientId = params.get('client');
 	if (clientId) return { kind: 'client', clientId };
