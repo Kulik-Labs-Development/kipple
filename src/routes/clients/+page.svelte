@@ -5,13 +5,17 @@
 import { goto, invalidateAll } from '$app/navigation';
 import type { PageData } from '../$types';
 import ClientManager from '$lib/components/ClientManager.svelte';
+import { selectedTicket } from '$lib/queue';
 
 let { data }: { data: PageData } = $props();
 void data;
 
 function close(): void {
-	// Legacy: back to the queue view.
-	void goto('/');
+	// Legacy: back to the queue view - the open ticket survives
+	// (setView('tickets') kept selectedId, so the slide-over reopens
+	// over the queue).
+	const id = selectedTicket.get();
+	void goto(id ? `/tickets/${id}` : '/');
 }
 </script>
 
