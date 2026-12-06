@@ -25,10 +25,8 @@ import { agentThemes } from '$lib/shared/themes';
 	let { data, children }: { data: PageData; children: Snippet } = $props();
 	const me = data.me;
 	const isStaff = me ? me.user.role !== 'contact' : false;
-	const name = me?.instanceName ?? 'Kipple';
 
 	// Presence rides the SSE stream (M2 = presence parity, the M1 endpoint).
-	let online = $state(false);
 
 	// Color mode (light-mode queue beat): the toggle applies immediately
 	// (device storage) and PATCHes the preference best-effort. 'system'
@@ -45,7 +43,7 @@ import { agentThemes } from '$lib/shared/themes';
 	// Theme preference (legacy profile menu): 'default' = the company
 	// setting (agentDefaultTheme), a concrete id = the personal row.
 	let theme = $state<string>(me?.preferences.theme ?? 'default');
-	const themeOptions = $derived(['default', ...agentThemes().map((t) => t.id)]);
+	const themeOptions = $derived([{ id: 'default', label: 'default' }, ...agentThemes()]);
 
 	// User chip: the uploaded avatar (served by /v1/me/avatar) degrades
 	// to an initials chip (legacy Avatar behavior).
@@ -103,16 +101,12 @@ import { agentThemes } from '$lib/shared/themes';
 		}
 		if (!isStaff) return;
 		const source = new EventSource('/v1/events');
-		source.addEventListener('hello', () => {
-			online = true;
-		});
 		source.addEventListener('presence', (event) => {
 			try {
 				const frame = JSON.parse((event as MessageEvent).data) as {
 					userId: string;
 					presence: string;
 				};
-				online = frame.userId === me.user.id && frame.presence !== 'offline';
 				if (frame.userId === me.user.id && PRESENCE_VALUES.includes(frame.presence as Presence)) {
 					presence = frame.presence as Presence;
 				}
@@ -120,9 +114,6 @@ import { agentThemes } from '$lib/shared/themes';
 				/* malformed frame — ignore */
 			}
 		});
-		source.onerror = () => {
-			online = false;
-		};
 		// The `/` shortcut focuses the search (legacy parity), outside
 		// fields.
 		function onKey(event: KeyboardEvent) {
@@ -186,10 +177,8 @@ import { agentThemes } from '$lib/shared/themes';
 		<header class="topbar">
 			<div class="topbar-left">
 				<span class="wordmark">
-					{#each [...name] as ch, i (ch + i)}
-						<span class:cap={ch !== ch.toLowerCase() && ch !== ' '}>{ch}</span>
-					{/each}
-				</span>
+					kip<span class="accent">p</span>le
+						</span>
 				<span class="topbar-sub">workspace</span>
 			</div>
 			<div class="topbar-search">
@@ -198,25 +187,13 @@ import { agentThemes } from '$lib/shared/themes';
 					value={$searchStore}
 					oninput={(event) =>
 						searchStore.set((event.currentTarget as HTMLInputElement).value)}
-					placeholder="search tickets…  ( / )"
+					placeholder="search tickets and contacts…  ( / )"
 					aria-label="search tickets"
 				/>
 			</div>
 			<div class="topbar-right">
-				<span class="presence" class:online={online}>{online ? 'connected' : 'reconnecting'}</span>
 				<NotificationBell />
 				<button class="new-ticket" onclick={() => void openNewTicket()}>+ new ticket</button>
-				<select
-					class="ghost"
-					aria-label="Color mode"
-					value={mode}
-					onchange={(event) =>
-						setColorMode((event.currentTarget as HTMLSelectElement).value as ColorMode)}
-				>
-					<option value="light">light</option>
-					<option value="dark">dark</option>
-					<option value="system">system</option>
-				</select>
 				<div class="user-chip-wrap">
 					<button
 						class="avatar"
@@ -237,8 +214,16 @@ import { agentThemes } from '$lib/shared/themes';
 								<span>theme (default = company setting)</span>
 								<select bind:value={theme} onchange={() => changeTheme(theme)}>
 									{#each themeOptions as option (option)}
-										<option value={option}>{option === 'default' ? 'default' : option}</option>
+										<option value={option.id}>{option.label}</option>
 									{/each}
+								</select>
+							</label>
+							<label class="menu-row">
+								<span>color mode</span>
+								<select bind:value={mode} onchange={() => setColorMode(mode)}>
+								<option value="light">light</option>
+								<option value="dark">dark</option>
+								<option value="system">system</option>
 								</select>
 							</label>
 							<label class="menu-row">
@@ -259,9 +244,6 @@ import { agentThemes } from '$lib/shared/themes';
 			</div>
 		</header>
 		<div class="body">
-			<nav class="side">
-				<a class="nav-item" href="/" aria-current="page">Tickets</a>
-			</nav>
 			<main class="main">
 				{@render children()}
 			</main>
