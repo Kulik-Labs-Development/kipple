@@ -23,7 +23,7 @@ import { page } from '$app/state';
 		selectedTicket,
 		type Presence
 	} from '$lib/queue';
-	import { activeTimer, startTimerPolling, toggleTimer } from '$lib/timer';
+	import { activeTimer, POLL_MS, startTimerPolling, toggleTimer } from '$lib/timer';
 	import type { ColorMode, ThemeId } from '$lib/shared';
 	// the themes subpath, NOT the $lib/shared barrel: the barrel re-exports the
 // node:crypto modules (apiKeys, crypto), which the browser build rejects
@@ -130,6 +130,10 @@ import { agentThemes } from '$lib/shared/themes';
 		}
 		if (!isStaff) return;
 		const stopPolling = startTimerPolling();
+// 30s poll (legacy WorkspaceView effect): the queue list, the open
+// detail and the sla config re-load via invalidate (the timer and the
+// bell run their own 30s cycles).
+const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 		const timerSub = activeTimer.subscribe((value) => syncTicker(Boolean(value.entry)));
 		const source = new EventSource('/v1/events');
 		source.addEventListener('presence', (event) => {
@@ -185,6 +189,7 @@ import { agentThemes } from '$lib/shared/themes';
 			source.close();
 			timerSub();
 			stopPolling();
+			clearInterval(stopDataPolling);
 			if (ticker) clearInterval(ticker);
 			window.removeEventListener('keydown', onKey);
 		};
