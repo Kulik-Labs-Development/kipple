@@ -254,9 +254,9 @@ body {
 	display: flex;
 	justify-content: space-between;
 	gap: 8px;
-	font-size: 10px;
+	font-size: 12px;
 	text-transform: uppercase;
-	letter-spacing: 0.12em;
+	letter-spacing: 0.1em;
 }
 
 .bell-event {
@@ -425,18 +425,18 @@ letter-spacing: 0.12em;
 
 .modal {
 	width: 100%;
-	max-width: 520px;
+	max-width: 512px;
 	background: var(--color-panel);
 	border: 1px solid var(--color-line);
 	padding: 20px;
 	display: grid;
-	gap: 14px;
+	gap: 16px;
 }
 
 .modal-title {
-	font-size: 11px;
+	font-size: 12px;
 	text-transform: uppercase;
-	letter-spacing: 0.18em;
+	letter-spacing: 0.1em;
 	color: var(--color-accent);
 }
 
@@ -449,9 +449,9 @@ letter-spacing: 0.12em;
 .modal label {
 	display: grid;
 	gap: 4px;
-	font-size: 10px;
+	font-size: 12px;
 	text-transform: uppercase;
-	letter-spacing: 0.14em;
+	letter-spacing: 0.1em;
 	color: var(--color-dim);
 }
 
@@ -462,7 +462,7 @@ letter-spacing: 0.12em;
 	color: var(--color-fg);
 	border: 1px solid var(--color-line);
 	font: inherit;
-	font-size: 13px;
+	font-size: 14px;
 	padding: 8px 10px;
 	outline: none;
 }
@@ -497,7 +497,7 @@ letter-spacing: 0.12em;
 	font-size: 11px;
 	text-transform: uppercase;
 	letter-spacing: 0.14em;
-	padding: 5px 14px;
+	padding: 4px 12px;
 	cursor: pointer;
 }
 
