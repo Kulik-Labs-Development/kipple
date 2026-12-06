@@ -43,26 +43,28 @@ Core capabilities (see `docs/PLAN.md` for the full roadmap):
 
 ## Status
 
-**Phase 0 complete.** Live: monorepo scaffold, CI/CD + GHCR image
-builds, Postgres schema (Drizzle, migrations auto-run on api boot),
-better-auth (email+password, TOTP 2FA plugin, sessions, signups closed
-after first user), first-run setup wizard (owner account → superuser,
-instance name in `settings`), RBAC skeleton (role column + requireUser/
-requireRole helpers), theme system (token-swap themes in `packages/ui`,
-instance theme in `settings`, per-user theme/color-mode preferences), and
-the web setup/login/workspace screens.
+**Phase 0 complete.** Live: single SvelteKit app scaffold (the old
+Fastify/React monorepo was folded in and deleted 2026-12-03 — see
+Repository layout), CI/CD + GHCR image builds, Postgres schema (Drizzle,
+migrations auto-run on app boot), better-auth (email+password, TOTP 2FA
+plugin, sessions, signups closed after first user), first-run setup wizard
+(owner account → superuser, instance name in `settings`), RBAC skeleton
+(role column + requireUser/requireRole helpers), theme system
+(token-swap themes in `src/lib/ui/themes`, instance theme in `settings`,
+per-user theme/color-mode preferences), and the web setup/login/workspace
+screens.
 
 **Phase 1 in progress:** ticket domain API is live (clients, contacts with
 M2M client links + primary, tickets with sequence numbers + plus-addressed
 aliases, public/internal updates), client scoping enforced in the query
-layer (`apps/api/src/access.ts`, out-of-scope = 404), audit log on
+layer (`src/lib/access.ts`, out-of-scope = 404), audit log on
 mutations, `users.contact_id` for portal users, email outbound pipeline (§5b:
 provider queue + generic SMTP, `email_outbox` log, retry/backoff,
 encrypted at-rest SMTP creds). Email inbound is live (worker IMAP IDLE +
 thread matching: References → alias → subject tag → contact, Message-ID
 dedupe in `email_messages`, no match → new ticket). Client portal +
 magic-link login are live (better-auth `magicLink` plugin wired to the
-outbox; only local contact accounts get a link; `POST /api/contacts/:id/portal`
+outbox; only local contact accounts get a link; `POST /v1/contacts/:id/portal`
 provisions portal users; public sign-up blocked at the route once users
 exist; web PortalView + role-based routing). Time tracking v1 is live
 (`time_entries`, one running timer per agent = `duration_s IS NULL`,
@@ -71,7 +73,7 @@ workspace with a `T` shortcut). The SLA backend is live (plan item 10):
 enable-able, OFF by default, `sla_policies` with per-priority
 response/resolve targets in business minutes, precedence
 ticket > client > instance default, minute-stepped business-hours math in
-`@kipple/shared`, at-risk/breach/met state machine driven by a 60s worker
+`@kipple/shared`, at-risk/breach/met state machine driven by a 60s in-process
 tick, `system` timeline events + audit rows, SLA fields stripped from
 contact responses; workspace UI shows response/resolve chips with
 business-minutes countdown, per-ticket policy override, queue SLA badges,
@@ -80,10 +82,10 @@ Item 11 is live: email templates (`email_templates`, 4 defaults seeded
 at setup, all disabled, `{{dotted.path}}` rendering, preview endpoint),
 a rules engine (`rules`/`rule_runs`: event match → one action
 send_template/assign/add_tag/set_status/webhook-HMAC, fired from the
-ticket routes, `POST /api/rules/test` dry-run preview), the in-app
+ticket routes, `POST /v1/rules/test` dry-run preview), the in-app
 notification center (`notifications`, fan-out to the assignee only —
  assigned/reply/status change/SLA breach), self-service presence
-(`PATCH /api/me/presence`), and the workspace UI (notification bell,
+(`PATCH /v1/me/presence`), and the workspace UI (notification bell,
 superuser Automation manager with template + rules editors and a
 "what would fire" test panel, presence picker, overdue tile + 14-day
 opened/closed sparklines). Per-client portal branding is live (plan item
@@ -93,10 +95,10 @@ user-pref > client branding > instance theme, the accent token and client
 logo apply to the portal only, and a superuser/admin `ClientManager`
 modal edits it. That completes the original 12-item Phase 1 plan table.
 Attachments on updates are live at v1 (plan item 13): multipart uploads
-on `POST /api/tickets/:id/updates` (1–10 files, `ATTACHMENT_MAX_MB`
+on `POST /v1/tickets/:id/updates` (1–10 files, `ATTACHMENT_MAX_MB`
 per-file cap), local-disk storage on the `storage-data` volume, and
 client-scoped download/delete endpoints. Row 18 part 1 is live: chunked
-(tus-compatible) uploads stage in `/api/uploads` (5MB chunks, resumable,
+(tus-compatible) uploads stage in `/v1/uploads` (5MB chunks, resumable,
 expire after `UPLOAD_EXPIRY_HOURS`) and attach via `uploadIds` on the same
 updates endpoint (the multipart v1 path stays); superuser upload settings
 (max file size + editable MIME allowlist) live in the instance defaults
@@ -105,15 +107,17 @@ live: per-client allowed email domains, off by default. Row 18 is live in
 full (the S3 adapter was row 18 part 2). Hold states (row 14, issue #30)
 and staff per-client access restriction (row 15) shipped 2026-09-03;
 agent invites (row 16) and attachments v2 (row 18) are on main as well.
-Phase 2 is in progress: row 1 (REST API v1 + MCP) is live — API keys
+Phase 2 is in progress: row 1 (REST API v1) is live — API keys
 (`api_keys`, `Bearer kip_...` acting as the creating user with a fixed scope
-enum over the staff route groups in `@kipple/shared`), OpenAPI 3.1 at
-`GET /api/openapi.json` generated from the shared Zod schemas, and the MCP
-server (`apps/mcp`: 7 tools, stdio + streamable HTTP, talks to the REST API
-with `KIPPLE_API_URL` + `KIPPLE_API_KEY`). The Microsoft 365 outbound mail
-provider (Graph + SMTP-OAuth2) is on branch `feat/m365-mail-provider`
-(PR in flight). Webhooks and integrations remain. Update this file as
-each phase lands.
+enum over the staff route groups in `src/lib/shared`), OpenAPI 3.1 at
+`GET /v1/openapi.json` generated from the shared Zod schemas. The MCP server
+is cut from the re-architecture scope (backlog — PLAN §7). The Microsoft 365
+outbound mail provider (Graph + SMTP-OAuth2) is live
+(`src/lib/mail/providers`). Signed webhooks in/out are live; the
+integration providers remain. The single-app re-architecture (2026-12-03)
+and the adversarial design-parity pass (2026-12-05 — 36 findings resolved,
+0 contested) are complete; the port ships as the whole product. Update this
+file as each phase lands.
 
 **Rolling build state:** read `docs/STATUS.md` at the start of every session
 (active plan, what's live, open questions) and update it — including a dated
@@ -156,7 +160,7 @@ Single pnpm package (no workspace, no turbo):
 ```sh
 pnpm install                 # install deps
 pnpm dev                     # run the app in dev (Docker for Postgres)
-docker compose -f deploy/docker-compose.yml up -d db mailpit   # dev data stores; Mailpit = local SMTP/IMAP
+docker compose -f deploy/docker-compose.yml up -d db   # Postgres (the only required dev service)
 ```
 
 ## Build / lint / test
@@ -177,23 +181,23 @@ Add or update tests for the code you change, even if nobody asked.
 
 - TypeScript strict mode everywhere; no `any` without an explicit `// why:` comment
 - Single quotes, no semicolons, trailing commas (enforced by ESLint/Prettier)
-- Zod schemas in  are the single source of truth; API route
+- Zod schemas in `src/lib/shared/schemas.ts` are the single source of truth; API route
   handlers validate request/response bodies against them and the OpenAPI spec
   is generated from them
 - Drizzle ORM for all SQL; no raw queries except migrations
 - Functional style, small exported functions; no barrel-file god-exports
 - Design tokens live in `src/lib/ui`; the agent app defaults to the
   monospace "Console" theme and the client portal to a sans-serif theme.
-  A theme is one CSS file in  overriding the semantic
+  A theme is one CSS file in `src/lib/ui/themes/` overriding the semantic
   token set (`--color-ink/panel/line/fg/dim/accent/ok/warn/danger`,
   `--font-app/mono/sans`, `--radius-app`) under `data-theme`/`data-mode` on
   `<html>`; theme ids are registered in `@kipple/shared` (`THEMES`) and a
   test keeps the registry and CSS files in sync. New theme = one CSS file +
   one registry entry. Components use only semantic utilities (`bg-ink`,
   `text-fg`, `border-line`, `text-accent`) — never raw color values
-- Errors: throw typed domain errors from , mapped to HTTP
+- Errors: throw typed domain errors from `src/lib/shared/errors.ts`, mapped to HTTP
   status codes by a single API error handler
-- No console.log — use the pino logger from the api/worker bootstrap
+- No console.log — pino per module (`const log = pino({ name: '...' })`)
 
 ## Data isolation rules
 
@@ -216,15 +220,14 @@ Add or update tests for the code you change, even if nobody asked.
 - Never mutate email-derived data without idempotency keys (Message-ID).
 - Thread matching order: Message-ID/References -> ticket alias (the +tag in
   the To header, e.g. `support+1042@`) -> subject tag -> contact fallback.
-  All logic lives in , covered by unit tests with fixture
+  All logic lives in `src/lib/mail`, covered by unit tests with fixture
   `.eml` files.
 - Ticket aliases are plus-addressed (`support+{ticket}@yourdomain.com`); no
   subdomains or catch-alls. All outbound public replies set `Reply-To` to
   the ticket alias so client replies route back into the system.
 - Never log full email bodies or message IDs containing secrets; log metadata only.
 - ALL outbound email goes through the provider queue + `email_outbox` log
-  (see PLAN.md §5b) — never direct SMTP calls outside 
-  provider code. Providers: generic SMTP, Microsoft 365 OAuth2 (M365 has no
+  (see PLAN.md §5b) — never direct SMTP calls outside `src/lib/mail/providers`. Providers: generic SMTP, Microsoft 365 OAuth2 (M365 has no
   basic-auth SMTP), Google Workspace.
 - Uploads target chunked (~5–10MB, tus-compatible) transport so they
   work behind Cloudflare's 100MB free-tier cap and any proxy (item 13 v1
@@ -248,17 +251,17 @@ Add or update tests for the code you change, even if nobody asked.
 
 - Production target: Docker Compose stack managed through Portainer.
   `deploy/docker-compose.yml` and `deploy/docker-compose.proxy.yml` must stay
-  single-host, no external deps beyond Postgres + Redis, all config via env
+  single-host, no external deps beyond Postgres, all config via env
   vars, healthchecks on every service. Both are self-contained single files
   (Portainer CE deploys one file per stack) — keep their core services in
   sync.
 - Reverse proxy is BYO-first: the default compose exposes no public ports.
   `deploy/docker-compose.proxy.yml` adds a bundled Caddy (auto-HTTPS) for
   hosts without one. The app must work behind ANY proxy — no hard dependency.
-- The API container also serves the built SPA: one entry point. `PUBLIC_URL`
+- The app container serves the UI and the API: one entry point. `PUBLIC_URL`
   is the only source of the public address (email links, OIDC/SAML redirects,
   webhooks, MCP); proxy headers are honored only when `TRUST_PROXY` is set.
-- DB migrations run automatically on api startup (Drizzle).
+- DB migrations run automatically on app startup (Drizzle).
 - Keep images multi-stage, non-root, and < ~200MB per service.
 
 ## Commit / PR conventions

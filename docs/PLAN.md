@@ -44,7 +44,7 @@ to their own client's data — that is the only isolation boundary in the system
 ## 3. Phases
 
 ### Phase 0 — Foundations (week 1–2)
-- pnpm + Turborepo monorepo scaffold (apps: api, web, worker, mcp; packages: shared, ui, mail)
+- pnpm + Turborepo monorepo scaffold (apps: api, web, worker, mcp; packages: shared, ui, mail) (superseded — the monorepo was folded into a single SvelteKit app in the 2026-12-03 re-architecture; see §4)
 - Fastify + Drizzle + Postgres 16 + Redis; pino logging; ESLint/Prettier/Vitest
 - Docker: multi-stage Dockerfiles, `deploy/docker-compose.yml` + `deploy/docker-compose.proxy.yml` (db, redis, api serving the built SPA, worker, mailpit/adminer for dev)
 - CI (GitHub Actions): lint, typecheck, test, build images
@@ -199,58 +199,58 @@ MSP), Helm chart, 0.x release + contribution guide.
 ## 4. Architecture
 
 ```
-                     ┌────────────────────────────────────────────┐
- Browser             │                Portainer host              │
- ┌──────────┐  ┌─────┴──────┐        ┌─────────┐   ┌──────────┐  │
- │ Agent app│  │ Client      │        │  Mail   │   │ UniFi    │  │
- │ (React)  │  │ Portal      │        │ (SMTP/  │   │ Talk API │  │
- └────┬─────┘  │ (React)     │        │  IMAP)  │   └────┬─────┘  │
-      │        └─────┬──────┘        └────┬────┘        │        │
-      │              │                    │             │        │
- ┌────▼──────────────▼────────────────────▼─────────────▼─────┐  │
- │                        Fastify API                          │  │
- │  REST v1 (OpenAPI) · sessions · API keys · RBAC · webhooks  │  │
- └────┬─────────────────────────────┬─────────────────────────┘  │
-      │ SQL                         │ jobs (BullMQ)               │
- ┌────▼─────┐  ┌──────────────┐  ┌──▼───────────────────────┐    │
- │ Postgres │  │   Redis      │  │ Worker: IMAP ingest,     │    │
- │ (Drizzle)│  │ (queues)     │  │ SLA ticks, webhooks,     │    │
- └──────────┘  └──────────────┘  │ integration syncs        │    │
-                                 └──────────────────────────┘    │
- ┌──────────────────────────────────────────────────────────────┐
-  │ MCP server (stdio + HTTP) — thin client over REST API keys   │
-  └──────────────────────────────────────────────────────────────┘
+                        ┌──────────────────────────────────────┐
+ Browser                 │            Portainer host            │
+ ┌──────────┐  ┌─────────┴──────┐      ┌─────────┐  ┌────────┐ │
+ │ Agent app│  │ Client Portal  │      │  Mail   │  │ UniFi  │ │
+ │ (Svelte) │  │ (Svelte)       │      │(SMTP/   │  │ Talk   │ │
+ └────┬─────┘  └───────┬────────┘      │ IMAP)   │  │ API    │ │
+      │                │               └────┬────┘  └───┬────┘ │
+      │                │                    │           │      │
+ ┌────▼────────────────▼────────────────────▼───────────▼────┐ │
+ │                SvelteKit app (adapter-node)               │ │
+ │  UI at the root · per-endpoint /v1 REST (OpenAPI) ·       │ │
+ │  sessions · API keys · RBAC · webhooks · /healthz         │ │
+ │  in-process background (src/lib/jobs.ts): IMAP ear,       │ │
+ │  SLA/hold ticks, outbox + webhook-delivery sweeps         │ │
+ └────────────────────────────┬─────────────────────────────┘ │
+ ┌────────────────────────────▼─────────────────────────────┐ │
+ │ Postgres (Drizzle) — the only external service;          │ │
+ │ DB rows are the queues (attempts/next_try_at retry state) │ │
+ └──────────────────────────────────────────────────────────┘ │
 ```
 
-The agent app and client portal are ONE static SPA build served by the API
-container — a single HTTP entry point for any reverse proxy. Runtime compose
-services: db, redis, api, worker (+ `proxy` / `dev` profiles). TLS terminates
-at the proxy (BYO or bundled — see §9).
+The agent app and client portal are ONE SvelteKit app (adapter-node
+build) serving the UI, the `/v1` REST API, and `/healthz` — a single
+HTTP entry point for any reverse proxy. There is no separate worker
+process and no Redis: the background runs in-process (`src/lib/jobs.ts`,
+boot-guarded), and the DB rows are the queues. Runtime compose services:
+db + app (+ `proxy` / `dev` profiles — see §9). TLS terminates at the
+proxy (BYO or bundled — see §9).
 
 ### Stack (chosen for maintainability: one language end-to-end)
 
 | Concern | Choice | Why |
 |---|---|---|
-| Language/runtime | TypeScript (strict), Node 22 LTS | One language for API, worker, web, MCP; Node for Docker/maturity |
-| Monorepo | pnpm + Turborepo | Isolated builds, shared packages |
-| API | Fastify 5 + Zod | Fast, schema-first; Zod schemas = validation + OpenAPI + MCP tool inputs (one source of truth) |
+| Language/runtime | TypeScript (strict), Node 22 LTS | One language for UI, API, and background; Node for Docker/maturity |
+| Package | single pnpm package (no workspaces) | The whole product in one tree; one build |
+| Framework | SvelteKit + adapter-node | UI + per-endpoint server routes (`/v1/**`) + /healthz in one app |
+| Frontend | Svelte 5 (runes) | Reactive components; keyboard-first console UX |
+| API | per-endpoint `+server.ts` + Zod | Schema-first; Zod = validation + OpenAPI (one source of truth) |
 | ORM/DB | Drizzle ORM + PostgreSQL 16 | Type-safe, SQL-first, FTS/JSONB; migrations on boot |
-| Queue/cache | Redis 7 + BullMQ | Durable jobs: IMAP ingest, SLA ticks, webhooks, syncs; sessions/cache |
-| Frontend | React 19 + Vite + TanStack Router/Query | Modern SPA; no SSR complexity; static build behind edge proxy |
-| UI kit | Tailwind v4 + shadcn/ui (Radix) | Components live in-repo (OSS ownership); themes = token swaps |
-| Console UX | cmdk (command palette), TipTap (rich text) | Keyboard-first agent UI; modern editor for notes/email bodies |
-| Realtime | SSE (upgrade to WS if chat widget demands) | Simple behind proxies |
-| Auth | better-auth | In-process: sessions, TOTP MFA, invites; OIDC federation later |
+| Background | in-process scheduler (`src/lib/jobs.ts`) | No worker service, no broker; DB rows are the queues |
+| UI themes | semantic-token CSS (`src/lib/ui/themes/`) | Themes are pure token swaps; no per-theme component code |
+| Realtime | SSE (`/v1/events`) | Simple behind proxies |
+| Auth | better-auth | In-process: sessions, TOTP MFA, invites, magic links; OIDC/SAML federation later |
 | Email in | imapflow (IMAP IDLE) + mailparser | Maintained, real-time, solid parsing |
-| Email out | nodemailer + Handlebars + juice (CSS inlining) | Reliable SMTP; inline styles for all mail clients |
-| MCP | @modelcontextprotocol/sdk (official) | stdio + streamable HTTP; typed wrapper over REST, scoped API keys |
-| API docs | Scalar on generated OpenAPI 3.1 | Modern, fast, embeddable |
+| Email out | provider queue + `email_outbox` log | Generic SMTP, M365 OAuth2 (Graph/SMTP-OAuth2), Google |
+| API docs | generated OpenAPI 3.1 (`/v1/openapi.json`) | Served from the same Zod schemas |
 | Search | Postgres FTS + pg_trgm | Zero extra services; Typesense later only if needed |
 | Attachments | Local volume default + S3-compatible adapter | Simplest self-host; S3/MinIO when needed |
-| Edge | Caddy (auto-HTTPS) in compose | Modern, tiny; Traefik fine if host already runs it |
-| Testing | Vitest + Playwright + `.eml` fixtures | Unit/integration + e2e (esp. email→ticket) |
+| Edge | Caddy (auto-HTTPS) in the proxy compose | Modern, tiny; Traefik fine if host already runs it |
+| Testing | Vitest (unit + serial e2e parity suite, own DB) + `.eml` fixtures | The parity suite is the regression gate |
 | CI | GitHub Actions (lint/typecheck/test/build) | |
-| Logging | pino → stdout (Portainer logs); OTel later | Structured, cheap |
+| Logging | pino per module → stdout (Portainer logs) | Structured, cheap |
 | Deploy | Docker Compose, single-host | Portainer-native; scale-out later via replicas |
 
 Rejected alternatives (context for future debates): NestJS (too heavy),
@@ -294,8 +294,8 @@ Single database per instance; no tenant column anywhere.
 
 ## 5. Email conversation design (the hard part)
 
-1. **Routing in:** one support mailbox per instance (e.g. `support@`). Worker
-   holds a single IMAP IDLE connection; on message: parse -> dedupe by
+1. **Routing in:** one support mailbox per instance (e.g. `support@`). The in-process
+   IMAP ear holds a single IDLE connection; on message: parse -> dedupe by
    Message-ID -> match:
    a) Message-ID/References in existing thread, b) ticket alias in To,
    c) ticket number in subject, d) known contact + heuristics. No match ->
@@ -312,7 +312,7 @@ Single database per instance; no tenant column anywhere.
 4. **Deliverability:** instance settings hold the sending domain + SPF/DKIM
    guidance (docs); bounce/complaint handling marks contact as bounced.
 5. **Dev story:** Mailpit in compose gives full SMTP+IMAP locally;
-   fixture `.eml` files in `packages/mail` for thread-matching tests.
+   fixture `.eml` files in `src/lib/mail` for thread-matching tests.
 
 ## 5b. Outbound mail workflow & providers (Microsoft 365 note)
 
@@ -332,14 +332,14 @@ mail is a pluggable provider + delivery pipeline, not a hard-coded SMTP call:
   - Google Workspace (OAuth2 SMTP)
   - Later: API-first providers (SendGrid, Mailgun, Postmark, SES)
 - **Delivery pipeline (the workflow):** every outbound email (replies,
-  rule-driven templates, CSAT) is enqueued in BullMQ -> provider ->
+  rule-driven templates, CSAT) is enqueued in the `email_outbox` queue -> provider ->
   per-message status (`queued / sent / failed / bounced`) with retry +
   backoff -> **email activity log** in instance settings (per-message,
   filterable, provider error detail) + one-click **test send** + bounce
   handling marks the contact as bounced
 - **Inbound** stays IMAP (M365 still supports IMAP; Graph-based inbound is a
   later option if a customer needs it)
-- Rule: no direct SMTP calls anywhere outside `packages/mail` provider code
+- Rule: no direct SMTP calls anywhere outside `src/lib/mail/providers`
 
 ## 6. Branding & theming
 
@@ -371,7 +371,7 @@ aesthetic for legibility and speed, keep the client portal clean and modern.
   email/integration sync state, active timer
 - Console-adjacent themes for the agent app (e.g. "Console Amber", "Console
   Cyan", "Graphite"); client portal themes stay sans-serif and friendly
-- All design tokens live in `packages/ui`; themes are pure token swaps
+- All design tokens live in `src/lib/ui/themes`; themes are pure token swaps
   (no per-theme component code)
 
 ## 6b. Superuser & instance-level settings
@@ -408,7 +408,9 @@ superuser-only "Instance settings" area, grouped:
 
 ## 7. MCP support
 
-- `apps/mcp` wraps the REST API with an API key (instance-scoped, least-privilege scopes)
+> Cut from the 2026-12-03 re-architecture scope (backlog) — the design below is unchanged and still the target shape.
+
+- The MCP server wraps the REST API with an API key (instance-scoped, least-privilege scopes)
 - Transport: stdio (local agents) + streamable HTTP (remote agents)
 - Read-only profile by default; write tools gated behind explicit opt-in
 - This is the differentiator: any AI coding/support agent (opencode, Claude
@@ -486,7 +488,7 @@ All notifications flow from ONE event pipeline (the same event source that
 feeds webhooks in Phase 2); channels are just delivery targets:
 
 ```
-domain events -> notification dispatcher (worker) -> channels
+domain events -> notification dispatcher (in-process) -> channels
 (ticket.*, sla.*, contact.*, time.*, system.*)
 ```
 
@@ -596,8 +598,8 @@ single file always suffices — Portainer CE deploys one file per stack):
 
 ### Compose layout
 
-- Services: db (Postgres 16), redis (7), api (SPA + API), worker
-  (+ caddy in `docker-compose.proxy.yml`; + mailpit/adminer with `dev`
+- Services: db (Postgres 16) + app (UI + /v1 API + in-process background)
+  (+ caddy in `docker-compose.proxy.yml`; + mailpit/adminer under the `dev`
   profile in both files)
 - All config via `.env` (documented in `deploy/.env.example`); named volumes
   for db + attachment storage; healthchecks; restart policies; non-root
@@ -631,7 +633,7 @@ single file always suffices — Portainer CE deploys one file per stack):
 | SSO misconfiguration locking staff out | Hybrid mode default; enforced mode requires a retained local MFA break-glass admin; mapping wizard needs explicit confirmation before any conversion |
 | 100MB+ uploads behind Cloudflare/proxies; M365 dropped basic-auth SMTP | Chunked (tus) upload pipeline keeps every HTTP body small; outbound mail via provider abstraction with M365 OAuth2 workflow; CI upload test at 150MB |
 | Reverse-proxy misconfig (broken links/OIDC redirects) | Single PUBLIC_URL source for all generated URLs; proxy-mode smoke test in CI/docs (email link + OIDC redirect checked) |
-| Open-source maintenance burden | Small surface (TS monorepo), clear contribution guide, DCO |
+| Open-source maintenance burden | Small surface (single TS package), clear contribution guide, DCO |
 
 ## 12. Decisions needed from you
 

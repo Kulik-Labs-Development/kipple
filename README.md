@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://img.shields.io/badge/status-phase%201%20%7C%20in%20progress-2ea44f?style=flat-square"><img src="https://img.shields.io/badge/status-phase%201%20%7C%20in%20progress-2ea44f?style=flat-square" alt="status" /></a>
+  <a href="https://img.shields.io/badge/status-phase%202%20%7C%20in%20progress-2ea44f?style=flat-square"><img src="https://img.shields.io/badge/status-phase%202%20%7C%20in%20progress-2ea44f?style=flat-square" alt="status" /></a>
   <a href="https://img.shields.io/badge/stack-TypeScript%20%7C%20Postgres%20%7C%20Docker-3178c6?style=flat-square"><img src="https://img.shields.io/badge/stack-TypeScript%20%7C%20Postgres%20%7C%20Docker-3178c6?style=flat-square" alt="stack" /></a>
   <a href="https://img.shields.io/badge/email-native%20by%20default-9c51b6?style=flat-square"><img src="https://img.shields.io/badge/email-native%20by%20default-9c51b6?style=flat-square" alt="email-native" /></a>
 </p>
@@ -89,7 +89,7 @@ Development:
 
 ```sh
 pnpm install
-docker compose -f deploy/docker-compose.yml up -d db mailpit
+docker compose -f deploy/docker-compose.yml up -d db
 pnpm dev                        # the app (UI + /v1 API + in-process background)
 ```
 
@@ -155,7 +155,7 @@ tus uploads + S3) all shipped — Phase 1 is complete (all 18 plan rows).
 (`Bearer kip_...`; a key acts as its creating user, so full RBAC + client
 scoping apply and a key never elevates), the OpenAPI 3.1 spec is served at
 `/v1/openapi.json` generated from the shared Zod schemas, and signed
-webhooks (outbound deliveries + NMS inbound alerts) are live. M365 mail and
+webhooks (outbound deliveries + NMS inbound alerts) are live. M365 mail is live;
 the integration providers are next.
 
 Phase 0 (single-app scaffold, CI/CD + GHCR images, schema + auth with TOTP
