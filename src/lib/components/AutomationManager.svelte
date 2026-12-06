@@ -103,6 +103,8 @@ interface TemplateDraft {
 	body: string;
 }
 
+// svelte-ignore state_referenced_locally — selection seeded once from the
+// prop: the manager unmounts on panel switch, so the capture is by design
 let selectedKey = $state<string | null>(templates[0]?.key ?? null);
 let draft = $state<TemplateDraft | null>(null);
 let preview = $state<{ subject: string; body: string } | null>(null);
@@ -488,7 +490,7 @@ function setDraft(patch: Partial<RuleDraft>): void {
 								placeholder={"body — {{body}}, {{agent.name}}, …"}
 								rows={12}
 								class="m-input fw m-mono-s"
-							/>
+							></textarea>
 							<button class="m-btn" onclick={() => void saveTemplate()}>save</button>
 							{#if preview}
 								<div class="m-stack m-box-mono">

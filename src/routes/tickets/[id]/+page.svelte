@@ -43,16 +43,17 @@ import TimePanel from '#lib/components/TimePanel.svelte';
 	// (same data as /) with the detail as a right-hand panel over it — the
 	// legacy WorkspaceView keeps the queue visible while the detail is open.
 	let { data }: { data: PageData } = $props();
-	const userId = data.me!.user.id;
-	const ticket = data.ticket;
-	const isContact = data.me?.user.role === 'contact';
-	const isStaff = !isContact;
+	const userId = $derived(data.me!.user.id);
+	const ticket = $derived(data.ticket);
+	const isContact = $derived(data.me?.user.role === 'contact');
+	const isStaff = $derived(!isContact);
 	const slaConfig = $derived<SlaConfig | null>(data.slaConfig);
 
 	// F-09 staff controls: every field patches /v1/tickets/:id and the page
 	// re-loads (the detail, the card, and the rail counts all refresh).
 	let patchError = $state('');
-	let tagsDraft = $state(ticket.tags.join(', '));
+	// svelte-ignore state_referenced_locally — draft seeded once from the (now-derived) ticket; edits must not track the reload
+let tagsDraft = $state(ticket.tags.join(', '));
 
 	async function patchTicket(patch: TicketPatch) {
 		patchError = '';

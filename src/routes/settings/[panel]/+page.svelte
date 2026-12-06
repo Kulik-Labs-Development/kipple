@@ -23,7 +23,7 @@ import { selectedTicket } from '#lib/queue';
 import type { SlaConfig } from '#lib/api-client';
 
 let { data }: { data: PageData } = $props();
-const me = data.me;
+const me = $derived(data.me);
 const panel = $derived(page.url.pathname.replace(/^\/settings\/?/, '') || 'general');
 
 let clients = $state<ClientRow[]>([]);

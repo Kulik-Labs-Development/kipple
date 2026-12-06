@@ -35,29 +35,33 @@ import { agentThemes } from '#lib/shared/themes';
 	import { applyTheme, readStoredTheme, watchSystemScheme } from '#lib/theme';
 
 	let { data, children }: { data: PageData; children: Snippet } = $props();
-	const me = data.me;
-	const isStaff = me ? me.user.role !== 'contact' : false;
-	const isSuperuser = me ? me.user.role === 'superuser' : false;
+	const me = $derived(data.me);
+	const isStaff = $derived(me ? me.user.role !== 'contact' : false);
+	const isSuperuser = $derived(me ? me.user.role === 'superuser' : false);
 
 	// Color mode (light-mode queue beat): the toggle applies immediately
 	// (device storage) and PATCHes the preference best-effort. 'system'
 	// tracks the OS scheme live (old-web parity: watchSystemScheme).
-	let mode = $state<ColorMode>(me?.preferences.colorMode ?? 'system');
+	// svelte-ignore state_referenced_locally — seeded once from the session prop (legacy useState shape); the toggle owns the flip after that
+let mode = $state<ColorMode>(me?.preferences.colorMode ?? 'system');
 	let stopSchemeWatch: (() => void) | undefined;
 
-	const currentTheme = me ? (me.preferences.theme ?? me.agentDefaultTheme) : 'console';
+	const currentTheme = $derived(me ? (me.preferences.theme ?? me.agentDefaultTheme) : 'console');
 
 	// Self-service presence (legacy profile menu): the value is the
 	// server row (PATCH /v1/me/presence); menu select + /me load only.
-	let presence = $state<Presence>((me?.user.presence as Presence) ?? 'online');
+	// svelte-ignore state_referenced_locally — seeded once; the menu select owns the flip
+let presence = $state<Presence>((me?.user.presence as Presence) ?? 'online');
 
 	// Theme preference (legacy profile menu): 'default' = the company
 	// setting (agentDefaultTheme), a concrete id = the personal row.
+// svelte-ignore state_referenced_locally — seeded once from the session prop; the profile menu owns the flip after that
 	let theme = $state<string>(me?.preferences.theme ?? 'default');
 	const themeOptions = $derived([{ id: 'default', label: 'default' }, ...agentThemes()]);
 
 	// User chip: the uploaded avatar (served by /v1/me/avatar) degrades
 	// to an initials chip (legacy Avatar behavior).
+// svelte-ignore state_referenced_locally — seeded once from the session prop (legacy useState shape)
 	let avatarOk = $state(Boolean(me?.user.image));
 
 	function applyChoice(colorMode: ColorMode) {

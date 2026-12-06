@@ -15,7 +15,10 @@
 	// New-ticket modal (the legacy TicketForm port): client + priority
 	// + subject + tags + first message → POST /v1/tickets, then the
 	// frame jumps to the created ticket.
-	let clientId = $state(clients[0]?.id ?? '');
+	// svelte-ignore state_referenced_locally — form draft seeded once from a
+// fresh prop: the frame refetches clients on every open and re-instantiates
+// the modal, and a derived field would track its source mid-edit
+let clientId = $state(clients[0]?.id ?? '');
 	let subject = $state('');
 	let priority = $state('normal');
 	let tags = $state('');

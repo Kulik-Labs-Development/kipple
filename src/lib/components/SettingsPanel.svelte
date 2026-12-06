@@ -18,14 +18,22 @@ let {
 	embedded?: boolean;
 } = $props();
 
+// svelte-ignore state_referenced_locally — profile form drafts seeded once
+// from the session prop (legacy useState shape); the panel unmounts on
+// section switch, and a derived field would track its source mid-edit
 let name = $state(user.name);
+// svelte-ignore state_referenced_locally
 let email = $state(user.email);
+// svelte-ignore state_referenced_locally
 let phone = $state(user.phone ?? '');
+// svelte-ignore state_referenced_locally
 let address = $state(user.address ?? '');
+// svelte-ignore state_referenced_locally
 let office = $state(user.office ?? '');
 let profileBusy = $state(false);
 let profileNote = $state<string | null>(null);
 
+// svelte-ignore state_referenced_locally — seeded once; the avatar handlers own the flip
 let hasAvatar = $state(user.image !== null);
 let avatarBusy = $state(false);
 let avatarNote = $state<string | null>(null);
@@ -39,6 +47,7 @@ let passwordNote = $state<string | null>(null);
 
 // Self-service magic-link login (issue #98): staff only, off by default,
 // hidden entirely when org-wide SSO is on (the section is not rendered).
+// svelte-ignore state_referenced_locally — same profile-draft shape as the fields above
 let magicLink = $state(user.magicLinkEnabled);
 let magicLinkBusy = $state(false);
 let magicLinkNote = $state<string | null>(null);

@@ -188,7 +188,7 @@ async function save(): Promise<void> {
 						rows={4}
 						class="m-input fw m-mono-s"
 						placeholder="image/*&#10;application/pdf"
-					/>
+					></textarea>
 				</div>
 			</div>
 			<div class="m-row-end">

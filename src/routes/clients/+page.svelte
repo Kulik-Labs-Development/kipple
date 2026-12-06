@@ -3,13 +3,11 @@
 // portal branding + self-registration, reached from the drawer's
 // clients / self-registration items (both land here, legacy behavior).
 import { goto, invalidateAll } from '$app/navigation';
-import type { PageData } from '../$types';
 import ClientManager from '#lib/components/ClientManager.svelte';
 import { selectedTicket } from '#lib/queue';
 import { get } from 'svelte/store';
 
-let { data }: { data: PageData } = $props();
-void data;
+// No page data is consumed: the manager fetches its own rows.
 
 function close(): void {
 	// Legacy: back to the queue view - the open ticket survives

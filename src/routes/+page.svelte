@@ -19,7 +19,7 @@
 	} from '#lib/queue';
 
 	let { data }: { data: PageData } = $props();
-	const userId = data.me!.user.id;
+	const userId = $derived(data.me!.user.id);
 
 	// The rail selection is URL-driven (/?status=open, /?client=…,
 	// /?mine=1) so deep links + refresh survive; clicking a row

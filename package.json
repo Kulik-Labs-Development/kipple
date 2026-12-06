@@ -12,7 +12,7 @@
 	},
 	"scripts": {
 		"dev": "vite dev",
-		"build": "vite build",
+		"build": "node scripts/build.mjs",
 		"preview": "vite preview",
 		"typecheck": "svelte-kit sync && tsc --noEmit",
 		"test": "vitest run",

@@ -260,7 +260,7 @@ async function retryDelivery(id: string): Promise<void> {
 	}
 }
 
-const loading = inbound === null && hooks === null;
+const loading = $derived(inbound === null && hooks === null);
 </script>
 
 <div

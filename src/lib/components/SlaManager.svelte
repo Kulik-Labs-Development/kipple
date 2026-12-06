@@ -44,11 +44,15 @@ let {
 	embedded?: boolean;
 } = $props();
 
+// svelte-ignore state_referenced_locally — drafts seeded once from the
+// config prop (legacy useState shape); in-progress edits must not be
+// clobbered by a tracking reference
 let enabled = $state(config.enabled);
+// svelte-ignore state_referenced_locally
 let hours = $state(configToDrafts(config));
 // policies come straight from the config prop: every mutation triggers the
 // parent to refetch, so the list is always fresh
-const policies = config.policies;
+const policies = $derived(config.policies);
 let draftName = $state('');
 let draftTargets = $state<Record<string, string>>(() => {
 	const base: Record<string, string> = {};
