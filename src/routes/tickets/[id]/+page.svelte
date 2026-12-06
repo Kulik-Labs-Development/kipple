@@ -3,7 +3,8 @@
 	import type { PageData } from '../$types';
 
 	import { ApiError, api } from '$lib/api-client';
-	import { formatDateTime, timeAgo } from '$lib/format';
+	import { formatStamp } from '$lib/format';
+	import { initialsOf, statusLedClass } from '$lib/queue';
 
 	let { data }: { data: PageData } = $props();
 	const ticket = data.ticket;
@@ -37,27 +38,52 @@
 <div class="page">
 <a class="back" href="/">← all tickets</a>
 <div class="detail-head">
-	<h1>#{ticket.number} — {ticket.subject}</h1>
-	<span class="chip st-{ticket.status}">{ticket.status}</span>
-	<span class="prio pr-{ticket.priority}">{ticket.priority}</span>
-</div>
-<p class="meta">
-	{ticket.clientName ?? 'unknown client'}
-	{#if ticket.assignedName}
-		· assigned to {ticket.assignedName}{/if} · created
-	{formatDateTime(ticket.createdAt)} · updated {timeAgo(ticket.updatedAt)} ago
+	<span class="detail-led">
+	<span class="dled {statusLedClass(ticket.status)}"></span>
+	<span class="dnum">#{ticket.number}</span>
+		</span>
+<h1>{ticket.subject}</h1>
+	</div>
+	<p class="meta">
+		<span>{ticket.clientName ?? 'unknown client'}</span>
+	{#if ticket.alias}
+<span>·</span>
+<span class="tabular">{ticket.alias}</span>
+{/if}
+<span>·</span>
+<span class="tabular">opened {formatStamp(ticket.createdAt)}</span>
+{#each ticket.tags as tag}
+<span class="chip">{tag}</span>
+{/each}
+<span class="prio pr-{ticket.priority}">{ticket.priority}</span>
 </p>
 
 <div class="thread">
 	{#each ticket.updates as update (update.id)}
-		<div class="update">
+		<div class="update" class:internal={update.kind === 'internal'}>
 			<div class="update-head">
-				<span class="kind" class:internal={update.kind === 'internal'}>{update.kind}</span>
-				<span>{update.authorName ?? 'unknown'}</span>
-				<time>{formatDateTime(update.createdAt)}</time>
-			</div>
-			<div class="rich-text">{update.body}</div>
-		</div>
+				<span class="update-stamp">[{formatStamp(update.createdAt)}]</span>
+				<span class="update-author">
+				{#if update.authorId && update.authorImage}
+			<img
+			class="update-avatar"
+		src="/v1/users/{update.authorId}/avatar"
+	alt=""
+	onerror={(event) => ((event.currentTarget as HTMLElement).style.display = 'none')}
+	/>
+	{:else}
+	<span class="update-avatar">{initialsOf(update.authorName ?? 'system')}</span>
+	{/if}
+	{update.authorName ?? 'system'}
+	</span>
+	{#if update.kind === 'internal'}
+	<span class="kind">internal note</span>
+	{:else}
+	<span class="kind-public">{update.kind}</span>
+	{/if}
+	</div>
+	<div class="rich-text">{update.body}</div>
+	</div>
 	{/each}
 	{#if ticket.updates.length === 0}<p class="empty">No updates yet.</p>{/if}
 </div>
