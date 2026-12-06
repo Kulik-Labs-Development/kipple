@@ -304,6 +304,11 @@ size — sanitized HTML in the web timeline, plain-text email egress.
 | 18 | Attachments v2: chunked (tus) uploads + S3 adapter + editable MIME allowlist + superuser upload settings (PLAN §6b) | done |
 
 ## Recent sessions
+- **2026-12-05 (UI parity verify pass — adversarial design-parity audit of the frame port)** — 35 findings (18 SPEC-BREAK / 5 RISK / 12 FLAG) audited, every one verified against the legacy tree (b665f36)
+  - fixed: square frame (the 4px radius token left unused), static "kipple" wordmark, topbar geometry + 2px rule + parity chrome, side nav removed, ticket detail head/meta/update cards + bracketed stamp format, queue rail metrics + card left bar + last-card rule, SLA field label/values, status bar separators/tracking, bell/modal/menu metrics, body font size
+  - rebutted (ARGUMENTS.md, REBUTTALS): plain-text composer is parity in this frame (F-11) · selected-card state owed by the slide-over (F-17) · bell glyph, no icon library (G-04) · color mode moved into the user menu (F-05) · login out of frame (R-04)
+  - feature-class gaps left as-is (out of frame): slide-over detail (F-07) · staff edit row (F-09) · SLA chips (F-10) · attachments (F-13) · rich composer (F-14) · timer surfaces (F-15) · settings drawer (R-02) · 30s polling (R-03) · contact portal (R-05)
+  - gate: 54 files / 497 tests green
 - **2026-12-05 (frame port — the legacy staff UI frame on the SvelteKit shell, folded into PR #161)** —
   The M2 shell now carries the frame the re-architecture dropped. **Topbar:**
   wordmark + WORKSPACE label, the underline search (the `/` shortcut focuses
