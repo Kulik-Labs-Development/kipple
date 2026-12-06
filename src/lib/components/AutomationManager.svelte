@@ -3,6 +3,7 @@
 // preview against the selected ticket) and the rules engine (match →
 // action, with a dry-run test). Tabs, 1:1 with the legacy bytes.
 import { onDestroy, onMount } from 'svelte';
+import { get } from 'svelte/store';
 import {
 	api,
 	type ClientRow,
@@ -33,7 +34,7 @@ let rules = $state<RuleRow[]>([]);
 let error = $state<string | null>(null);
 let testTicket = $state('');
 // the ticket selected in the queue (URL-driven; the legacy prop drill-down)
-let ticketId = $state<string | null>(selectedTicket.get() ?? null);
+let ticketId = $state<string | null>(get(selectedTicket) ?? null);
 
 const ACTION_LABELS: Record<RuleAction['type'], string> = {
 	send_template: 'send template',

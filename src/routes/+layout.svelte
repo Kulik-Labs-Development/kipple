@@ -5,6 +5,7 @@ import { page } from '$app/state';
 	import type { PageData } from './$types';
 
 	import { type Snippet, onMount } from 'svelte';
+import { get } from 'svelte/store';
 
 	import LoginView from '$lib/components/LoginView.svelte';
 	import MfaSetupView from '$lib/components/MfaSetupView.svelte';
@@ -329,7 +330,7 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 				onClose={() => {
 					drawerOpen = false;
 					if (drawerPanel) {
-						const id = selectedTicket.get();
+						const id = get(selectedTicket);
 						void goto(id ? `/tickets/${id}` : '/');
 					}
 				}}

@@ -16,7 +16,7 @@ type TicketRow
 } from '$lib/api-client';
 import { formatFileSize, formatStamp } from '$lib/format';
 import { relativeTime, statusLedClass } from '$lib/queue';
-import { stagedUploads } from '$lib/stagedUploads';
+import { stagedUploads, stagedUploadsList } from '$lib/stagedUploads';
 import { textOfHtml, toRenderable } from '$lib/rich';
 
 const POLL_MS = 30_000;
@@ -343,9 +343,9 @@ key={`${selectedId}-${replyKey}`}
 placeholder="Write a reply…"
 onHtmlChange={(html) => (reply = html)}
 />
-{#if stagedUploads.state.length > 0}
+{#if $stagedUploadsList.length > 0}
 <div class="portal-staged">
-{#each stagedUploads.state as upload, index (upload.file.name + '-' + index)}
+{#each $stagedUploadsList as upload, index (upload.file.name + '-' + index)}
 <span
 title={upload.error ?? upload.file.name}
 class="portal-staged-chip"

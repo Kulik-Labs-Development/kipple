@@ -7,6 +7,7 @@ import { page } from '$app/state';
 import type { PageData } from '../$types';
 
 import { onMount } from 'svelte';
+import { get } from 'svelte/store';
 
 import { api, type ClientRow, type StaffRow } from '$lib/api-client';
 import AutomationManager from '$lib/components/AutomationManager.svelte';
@@ -49,7 +50,7 @@ function closeSystem(): void {
 	// returns, and the drawer collapses (the expander rail stays). The
 	// open ticket survives (legacy closeSystem keeps selectedId, so the
 	// slide-over reopens over the queue).
-	const id = selectedTicket.get();
+	const id = get(selectedTicket);
 	void goto(id ? `/tickets/${id}` : '/');
 }
 

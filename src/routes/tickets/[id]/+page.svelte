@@ -31,7 +31,7 @@ import { browser } from '$app/environment';
 		type SortMode
 	} from '$lib/queue';
 	import { toRenderable, textOfHtml } from '$lib/rich';
-import { stagedUploads } from '$lib/stagedUploads';
+import { stagedUploads, stagedUploadsList } from '$lib/stagedUploads';
 import { refreshActiveTimer } from '$lib/timer';
 
 	import QueueCard from '$lib/components/QueueCard.svelte';
@@ -429,9 +429,9 @@ let fileInput: HTMLInputElement | undefined = $state();
 				onHtmlChange={(html) => (body = html)}
 			/>
 			{/key}
-			{#if stagedUploads.state.length > 0}
+			{#if $stagedUploadsList.length > 0}
 			<div class="staged-strip">
-				{#each stagedUploads.state as upload, index (upload.file.name + '-' + index)}
+				{#each $stagedUploadsList as upload, index (upload.file.name + '-' + index)}
 				<span
 					class="staged-chip"
 					class:staged-chip-error={upload.status === 'error'}
