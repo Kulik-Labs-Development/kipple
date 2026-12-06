@@ -472,6 +472,31 @@ size — sanitized HTML in the web timeline, plain-text email egress.
   workflow + live SSE payload parity; M3 = cutover (compose/deploy) + React
   app and fastify removed from the repo.
 
+- **2026-12-03 (timer-stop 415 — proxy-added content type, catch-all parser)** —
+  Time-tracking stop (and any body-less POST) was rejected with 415
+  `FST_ERR_CTP_INVALID_MEDIA_TYPE` before auth on deployed instances since
+  ~09-01. Root cause (source + socket-verified): the reverse-proxy edge
+  (Cloudflare) adds `Content-Type: application/octet-stream` to body-less
+  POSTs; fastify 5.12.5 then runs the content-type parser for that media
+  type, finds none registered, and 415s. No content type at all + an empty
+  body = parse skipped, which is why the inject-based suite never caught it.
+  Fix: a `'*'` catch-all content-type parser (parseAs buffer) registered
+  first in `buildApp()` — unregistered/proxy-added content types parse to a
+  buffer (harmless for no-body routes; specific parsers for json/text-plain/
+  multipart match first and are untouched), and the existing
+  `FST_ERR_CTP_INVALID_MEDIA_TYPE` → 415 error mapping stays so route-scoped
+  parsers keep the same client-visible status. One consequence: the tus
+  chunk PATCH's wrong-content-type 415 was previously a side effect of the
+  CTP (no parser for the wrong media type) — with the catch-all it is now
+  the route's own check, moved above the state checks so a completed upload
+  still answers 415 to a wrong content type (the `uploads.test.ts` tus
+  surface pins it). Regression e2e in
+  `time.test.ts` posts the exact wire shape (octet-stream + CL 0) and asserts
+  200-then-409 — red without the parser (415), green with it. The same
+  pass makes `users-role.test.ts`'s audit-row reads deterministic
+  (`orderBy` on `createdAt`) — the positional asserts had no ORDER BY and
+  flaked under the parallel-suite wipe interference.
+
 - **2026-10-05 (dep audit — CI `audit` job green again, new 2026-09 advisory batch)** —
   `pnpm audit` clean. Lockfile-only re-resolution for the transitives:
   undici 8.10.1→8.11.2 (jsdom), fast-uri 3.1.6→3.1.8 + 4.1.3→4.2.1 (ajv /
