@@ -25,6 +25,7 @@
 	} = $props();
 
 	const sla = $derived(slaEnabled ? queueSlaState(ticket) : null);
+	const slaLabel = $derived(sla === 'pending' ? 'open' : sla === 'at_risk' ? 'at risk' : sla);
 	const prioHot = $derived(ticket.priority === 'high' || ticket.priority === 'urgent');
 </script>
 
@@ -48,8 +49,8 @@
 		</div>
 		{#if sla}
 			<div class="qfield">
-				<div class="qfield-label">sla</div>
-				<div class="qfield-value" class:accent={sla === 'breached'}>{sla}</div>
+				<div class="qfield-label">SLA</div>
+				<div class="qfield-value" class:accent={sla === 'breached'}>{slaLabel}</div>
 			</div>
 		{/if}
 		<div class="qfield">

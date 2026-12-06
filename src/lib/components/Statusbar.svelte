@@ -31,10 +31,11 @@
 				/>
 			</svg>
 		</a>
-		<a class="sb-version" href="https://kippleticket.com/" target="_blank" rel="noopener noreferrer">
-			kipple v0.1.0
-		</a>
-		<span class="sb-presence">presence: {presence}</span>
+		<span class="sb-status">
+			<a class="sb-version" href="https://kippleticket.com/" target="_blank" rel="noopener noreferrer">
+		kipple v0.1.0
+		</a> · <span class="sb-presence">presence: {presence}</span>
+		</span>
 	</span>
 	{#if instanceName}
 		<span class="sb-instance">{instanceName}</span>
