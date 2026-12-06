@@ -184,7 +184,8 @@ export interface KippleApi {
 		q?: string;
 	}): Promise<TicketRow[]>;
 	ticket(id: string): Promise<TicketDetail>;
-	addUpdate(id: string, kind: 'public' | 'internal', body: string): Promise<unknown>;
+	addUpdate(id: string, kind: 'public' | 'internal', body: string, uploadIds?: string[]): Promise<unknown>;
+	deleteTicket(id: string): Promise<unknown>;
 	patchTicket(id: string, patch: TicketPatch): Promise<unknown>;
 	listTime(filters?: TimeFilters): Promise<TimeEntryRow[]>;
 	activeTime(): Promise<{ entry: TimeEntryRow | null }>;
@@ -289,17 +290,19 @@ export function makeApi(fetcher: Fetcher): KippleApi {
 				body: JSON.stringify({ presence })
 			}),
 		slaConfig: () => request<SlaConfig>('/v1/sla/config'),
-		addUpdate: (id, kind, body) =>
+		addUpdate: (id, kind, body, uploadIds) =>
 			request(`/v1/tickets/${encodeURIComponent(id)}/updates`, {
 				method: 'POST',
-				body: JSON.stringify({ kind, body })
+				body: JSON.stringify({ kind, body, ...(uploadIds && uploadIds.length > 0 ? { uploadIds } : {}) })
 			}),
 		patchTicket: (id, patch) =>
 			request(`/v1/tickets/${encodeURIComponent(id)}`, {
 				method: 'PATCH',
 				body: JSON.stringify(patch)
 			}),
-		listTime: (filters) => {
+		deleteTicket: (id) =>
+		request(`/v1/tickets/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+	listTime: (filters) => {
 			const params = new URLSearchParams();
 			for (const [key, value] of Object.entries(filters ?? {})) {
 				if (value !== undefined) params.set(key, String(value));

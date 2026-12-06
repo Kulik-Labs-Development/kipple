@@ -1134,53 +1134,9 @@ text-transform: uppercase;
 }
 
 .composer {
-	margin-top: 16px;
-	border: 1px solid var(--color-line);
-	padding: 10px 14px;
-}
-
-.composer textarea {
-	width: 100%;
-	min-height: 72px;
-	box-sizing: border-box;
-	background: var(--color-ink);
-	color: var(--color-fg);
-	border: 1px solid var(--color-line);
-	padding: 8px 10px;
-	font: inherit;
-	resize: vertical;
-}
-
-.composer-bar {
 	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	margin-top: 8px;
-}
-
-.composer select {
-	background: var(--color-ink);
-	color: var(--color-fg);
-	border: 1px solid var(--color-line);
-	padding: 3px 8px;
-	font: inherit;
-	font-size: 0.75rem;
-}
-
-.submit {
-	background: var(--color-accent);
-	color: var(--color-ink);
-	border: none;
-	padding: 5px 16px;
-	font: inherit;
-	font-size: 0.75rem;
-	font-weight: 700;
-	cursor: pointer;
-}
-
-.submit:disabled {
-	opacity: 0.5;
-	cursor: default;
+	flex-direction: column;
+	gap: 8px;
 }
 
 .err {
@@ -1630,60 +1586,383 @@ text-transform: uppercase;
 	cursor: default;
 }
 
-/* Rich text (update bodies, plain text rendered escaped) -------------- */
+/* Rich text — editor area + rendered update bodies (F-11; the legacy
+   index.css block, tokens mapped to the port's --color-*) -------------- */
 
+.rich-editor-area,
 .rich-text {
 	font-size: 0.875rem;
 	line-height: 1.5;
-	white-space: pre-line;
 }
 
-.rich-text p {
+.tiptap.rich-editor-area {
+	min-height: 72px;
+	padding: 8px 12px;
+	outline: none;
+}
+
+.tiptap.rich-editor-area p.is-editor-empty:first-child::before {
+	content: attr(data-placeholder);
+	color: var(--color-dim);
+	float: left;
+	height: 0;
+	pointer-events: none;
+}
+
+.rich-text p,
+.tiptap.rich-editor-area p {
 	margin: 0.3em 0;
 }
 
 .rich-text h1,
 .rich-text h2,
-.rich-text h3 {
+.rich-text h3,
+.tiptap.rich-editor-area h1,
+.tiptap.rich-editor-area h2,
+.tiptap.rich-editor-area h3 {
 	margin: 0.6em 0 0.3em;
 	font-weight: 600;
 }
 
-.rich-text ul {
+.rich-text h1,
+.tiptap.rich-editor-area h1 {
+	font-size: 1.25rem;
+}
+
+.rich-text h2,
+.tiptap.rich-editor-area h2 {
+	font-size: 1.1rem;
+}
+
+.rich-text h3,
+.tiptap.rich-editor-area h3 {
+	font-size: 1rem;
+}
+
+.rich-text ul,
+.tiptap.rich-editor-area ul {
 	list-style: disc;
 	padding-left: 1.25rem;
 	margin: 0.3em 0;
 }
 
-.rich-text ol {
+.rich-text ol,
+.tiptap.rich-editor-area ol {
 	list-style: decimal;
 	padding-left: 1.25rem;
 	margin: 0.3em 0;
 }
 
-.rich-text blockquote {
+.rich-text li,
+.tiptap.rich-editor-area li {
+	margin: 0.1em 0;
+}
+
+.rich-text blockquote,
+.tiptap.rich-editor-area blockquote {
 	border-left: 2px solid var(--color-line);
 	padding-left: 0.75rem;
 	margin: 0.3em 0;
 	color: var(--color-dim);
 }
 
-.rich-text a {
-	color: var(--color-accent);
+.rich-text pre,
+.tiptap.rich-editor-area pre {
+	background: var(--color-ink);
+	border: 1px solid var(--color-line);
+	padding: 0.5rem 0.75rem;
+	margin: 0.3em 0;
+	overflow-x: auto;
+	white-space: pre;
 }
 
 .rich-text code,
-.rich-text pre {
-	font-family: var(--font-mono);
+.tiptap.rich-editor-area code {
 	background: var(--color-ink);
-	border-radius: var(--radius-app);
+	border: 1px solid var(--color-line);
+	padding: 0 0.25em;
 }
 
-.rich-text code {
-	padding: 0 4px;
+.rich-text pre code,
+.tiptap.rich-editor-area pre code {
+	background: none;
+	border: none;
+	padding: 0;
 }
 
-.rich-text pre {
-	padding: 8px 12px;
-	overflow-x: auto;
+.rich-text img {
+	max-width: 100%;
+	height: auto;
+	border: 1px solid var(--color-line);
+	margin: 0.3em 0;
 }
+
+.rich-text a {
+	color: var(--color-accent);
+	text-decoration: underline;
+}
+
+.rich-text hr,
+.tiptap.rich-editor-area hr {
+	border: none;
+	border-top: 1px solid var(--color-line);
+	margin: 0.5em 0;
+}
+
+/* Inline font-size marks (see src/lib/tiptap/fontSize.ts) */
+.fs-sm {
+	font-size: 0.75rem;
+}
+
+.fs-base {
+	font-size: 0.875rem;
+}
+
+.fs-lg {
+	font-size: 1rem;
+}
+
+.fs-xl {
+	font-size: 1.125rem;
+}
+
+
+/* F-14 rich composer (legacy RichTextEditor console toolbar) ------------ */
+
+.rte {
+	border: 1px solid var(--color-line);
+	background: var(--color-ink);
+}
+
+.rte:focus-within {
+	border-color: var(--color-accent);
+}
+
+.rte-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	border-bottom: 1px solid var(--color-line);
+	padding: 4px 8px;
+}
+
+.rte-btn {
+	border: 1px solid var(--color-line);
+	background: none;
+	padding: 2px 8px;
+	font: inherit;
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--color-dim);
+	cursor: pointer;
+	transition: color 120ms, border-color 120ms;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.rte-btn:hover {
+	border-color: var(--color-accent);
+	color: var(--color-accent);
+}
+
+.rte-btn.rte-on {
+	border-color: var(--color-accent);
+	color: var(--color-accent);
+}
+
+.rte-sep {
+	display: inline-block;
+	width: 1px;
+	height: 16px;
+	background: var(--color-line);
+	margin: 0 4px;
+}
+
+.rte-size {
+	border: 1px solid var(--color-line);
+	background: var(--color-ink);
+	color: var(--color-fg);
+	padding: 2px 4px;
+	font: inherit;
+	font-size: 11px;
+	outline: none;
+}
+
+.rte-size:focus {
+	border-color: var(--color-accent);
+}
+
+/* F-13 staged-upload strip (legacy composer chips) ---------------------- */
+
+.composer-kind {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.kind-select {
+	border: 1px solid var(--color-line);
+	background: var(--color-ink);
+	color: var(--color-fg);
+	padding: 4px 8px;
+	font: inherit;
+	font-size: 12px;
+	outline: none;
+}
+
+.kind-select:focus {
+	border-color: var(--color-accent);
+}
+
+.staged-strip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.staged-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	border: 1px solid var(--color-line);
+	background: var(--color-ink);
+	padding: 2px 8px;
+	font-size: 11px;
+	color: var(--color-dim);
+	transition: color 120ms, border-color 120ms;
+}
+
+.staged-chip:hover {
+	color: var(--color-fg);
+}
+
+.staged-chip-error {
+	border-color: var(--color-danger);
+	color: var(--color-danger);
+}
+
+.staged-name {
+	max-width: 208px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.staged-pct {
+	font-variant-numeric: tabular-nums;
+}
+
+.staged-x {
+	border: none;
+	background: none;
+	padding: 0;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+}
+
+.staged-x:hover {
+	color: var(--color-danger);
+}
+
+/* F-13 attach + send action row (legacy composer footer) ---------------- */
+
+.composer-actions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.composer-right {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.delete-btn {
+	border: 1px solid var(--color-line);
+	background: none;
+	padding: 4px 8px;
+	font: inherit;
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--color-dim);
+	cursor: pointer;
+}
+
+.delete-btn:hover {
+	border-color: var(--color-danger);
+	color: var(--color-danger);
+}
+
+.attach-btn,
+.send-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	border: 1px solid var(--color-line);
+	background: none;
+	padding: 4px 8px;
+	font: inherit;
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--color-dim);
+	cursor: pointer;
+}
+
+.attach-btn:hover {
+	border-color: var(--color-accent);
+	color: var(--color-accent);
+}
+
+.send-btn {
+	border-color: var(--color-accent);
+	color: var(--color-accent);
+}
+
+.send-btn:hover {
+	background: var(--color-accent);
+	color: var(--color-ink);
+}
+
+.send-btn:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+/* F-13 attachment chips on rendered updates ----------------------------- */
+
+.update-attachments {
+	margin-top: 8px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.attachment-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	border: 1px solid var(--color-line);
+	background: var(--color-ink);
+	padding: 2px 8px;
+	font-size: 11px;
+	color: var(--color-accent);
+	text-decoration: none;
+}
+
+.attachment-chip:hover {
+	border-color: var(--color-accent);
+}
+
+.attachment-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+

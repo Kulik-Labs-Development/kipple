@@ -2,6 +2,7 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import type { PageData } from '../$types';
 	import { page } from '$app/state';
+import { browser } from '$app/environment';
 
 	import {
 		api,
@@ -9,7 +10,7 @@
 		type SlaConfig,
 		type TicketPatch
 	} from '$lib/api-client';
-	import { formatStamp } from '$lib/format';
+	import { formatFileSize, formatStamp } from '$lib/format';
 	import { formatRemainingMinutes, slaRemainingMinutes, slaStateClass, slaStateLabel, type SlaState } from '$lib/sla-ui';
 	import {
 		filterQueue,
@@ -28,11 +29,14 @@
 		type RailSel,
 		type SortMode
 	} from '$lib/queue';
-	import { refreshActiveTimer } from '$lib/timer';
+	import { toRenderable, textOfHtml } from '$lib/rich';
+import { stagedUploads } from '$lib/stagedUploads';
+import { refreshActiveTimer } from '$lib/timer';
 
 	import QueueCard from '$lib/components/QueueCard.svelte';
 	import QueueRail from '$lib/components/QueueRail.svelte';
-	import TimePanel from '$lib/components/TimePanel.svelte';
+	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
+import TimePanel from '$lib/components/TimePanel.svelte';
 
 	// F-07 slide-over: the ticket URL is a deep link that renders the queue
 	// (same data as /) with the detail as a right-hand panel over it — the
@@ -138,20 +142,41 @@
 		goto(`/${qs ? `?${qs}` : ''}`);
 	}
 
-	let body = $state('');
+	async function deleteTicket() {
+	error = '';
+	try {
+		await api.deleteTicket(ticket.id);
+		const qs = page.url.searchParams.toString();
+		goto(`/${qs ? `?${qs}` : ''}`);
+	} catch (err: unknown) {
+		error =
+			err instanceof ApiError
+				? `Delete failed (${err.status}). Try again.`
+				: 'Delete failed. Try again.';
+	}
+}
+
+let body = $state('');
 	// contacts are forced public by the API; the toggle is staff-only
 	let kind = $state<'public' | 'internal'>('public');
-	let busy = $state(false);
+	let sending = $state(false);
+let editorKey = $state(0);
+let fileInput: HTMLInputElement | undefined = $state();
 	let error = $state('');
 
 	async function send(event: Event) {
 		event.preventDefault();
-		if (body.trim().length === 0) return;
-		busy = true;
+		const text = body.trim();
+	if ((!textOfHtml(text) && stagedUploads.readyIds().length === 0) || sending || stagedUploads.inFlight()) return;
+		sending = true;
 		error = '';
 		try {
-			await api.addUpdate(ticket.id, kind, body.trim());
+			const readyIds = stagedUploads.readyIds();
+		await api.addUpdate(ticket.id, kind, text, readyIds.length > 0 ? readyIds : undefined);
 			body = '';
+		stagedUploads.clear();
+		editorKey += 1;
+		if (fileInput) fileInput.value = '';
 			await invalidateAll();
 		} catch (err: unknown) {
 			error =
@@ -159,7 +184,7 @@
 					? `Reply failed (${err.status}). Try again.`
 					: 'Reply failed. Try again.';
 		} finally {
-			busy = false;
+			sending = false;
 		}
 	}
 </script>
@@ -363,7 +388,17 @@
 							<span class="kind-public">{update.kind}</span>
 						{/if}
 					</div>
-					<div class="rich-text">{update.body}</div>
+					<div class="rich-text">{#if browser}{@html toRenderable(update.body)}{/if}</div>
+					{#if update.attachments.length > 0}
+					<div class="update-attachments">
+						{#each update.attachments as attachment (attachment.id)}
+							<a class="attachment-chip" href="/v1/attachments/{attachment.id}" download>
+								<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
+								<span class="attachment-name">{attachment.filename} ({formatFileSize(attachment.size)})</span>
+							</a>
+						{/each}
+					</div>
+					{/if}
 				</div>
 			{/each}
 			{#if ticket.updates.length === 0}
@@ -372,19 +407,62 @@
 		</div>
 
 		<form class="composer" onsubmit={send}>
-			<textarea bind:value={body} placeholder="Write an update…" required></textarea>
-			<div class="composer-bar">
-				{#if !isContact}
-					<select bind:value={kind}>
-						<option value="public">public reply</option>
+			{#if isStaff}
+			<div class="composer-kind">
+				<label class="ctl">
+					<span class="ctl-label">visible</span>
+					<select class="kind-select" bind:value={kind}>
+						<option value="public">public reply (email)</option>
 						<option value="internal">internal note</option>
 					</select>
+				</label>
+			</div>
+			{/if}
+			{#key editorKey}
+			<RichTextEditor
+				placeholder={isStaff && kind === 'internal' ? 'internal note — never emailed' : 'reply — sent to the client by email'}
+				onHtmlChange={(html) => (body = html)}
+			/>
+			{/key}
+			{#if stagedUploads.state.length > 0}
+			<div class="staged-strip">
+				{#each stagedUploads.state as upload, index (upload.file.name + '-' + index)}
+				<span
+					class="staged-chip"
+					class:staged-chip-error={upload.status === 'error'}
+					title={upload.error ?? upload.file.name}
+				>
+					<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
+					<span class="staged-name">{upload.file.name}</span>
+					{#if upload.status === 'staging'}
+						<span class="staged-pct">{Math.round((upload.offset / upload.file.size) * 100)}%</span>
+					{:else if upload.status === 'ready'}
+						<span class="staged-pct">✓</span>
+					{:else}
+						<span>failed</span>
+					{/if}
+					<button type="button" class="staged-x" aria-label={`remove ${upload.file.name}`} onclick={() => stagedUploads.removeFile(upload.file)}>×</button>
+				</span>
+				{/each}
+			</div>
+			{/if}
+			<div class="composer-actions">
+				{#if isStaff}
+				<button type="button" class="delete-btn" onclick={deleteTicket}>delete</button>
 				{:else}
-					<span class="meta">public reply</span>
+				<span></span>
 				{/if}
-				<button class="submit" disabled={busy || body.trim().length === 0}>
-					{busy ? 'sending…' : 'send'}
-				</button>
+				<div class="composer-right">
+					<input type="file" multiple hidden bind:element={fileInput} onchange={(event) => stagedUploads.addFiles(Array.from((event.currentTarget as HTMLInputElement).files ?? []))} />
+					<button type="button" class="attach-btn" onclick={() => fileInput?.click()}>
+						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
+						attach
+					</button>
+					<button type="submit" class="send-btn" disabled={sending || stagedUploads.inFlight() || (!textOfHtml(body) && stagedUploads.readyIds().length === 0)}>
+						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
+						{kind === 'internal' ? 'add note' : 'send reply'}
+					</button>
+				</div>
 			</div>
 			{#if error}
 				<p class="err">{error}</p>

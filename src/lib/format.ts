@@ -48,3 +48,14 @@ export function formatDuration(totalSeconds: number): string {
 	if (mins > 0) return `${mins}m`;
 	return `${seconds}s`;
 }
+// Legacy formatFileSize: attachment chip sizes ("512 B", "1.5 KB", "3 MB").
+function fmt(n: number): string {
+	return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+export function formatFileSize(bytes: number): string {
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 ** 2) return `${fmt(Math.round((bytes / 1024) * 10) / 10)} KB`;
+	if (bytes < 1024 ** 3) return `${fmt(Math.round((bytes / (1024 ** 2)) * 10) / 10)} MB`;
+	return `${fmt(Math.round((bytes / (1024 ** 3)) * 10) / 10)} GB`;
+}
