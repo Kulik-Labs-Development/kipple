@@ -5,7 +5,7 @@
 // bytes, inlined.
 	import { onMount } from 'svelte';
 
-	import { ApiError, api } from '$lib/api-client';
+	import { ApiError, api } from '#lib/api-client';
 
 	type State = 'loading' | 'form' | 'dead' | 'done';
 

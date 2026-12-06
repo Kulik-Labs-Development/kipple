@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { api, type TimeEntryRow } from '$lib/api-client';
-	import { formatDuration, formatStamp } from '$lib/format';
+	import { api, type TimeEntryRow } from '#lib/api-client';
+	import { formatDuration, formatStamp } from '#lib/format';
 
 	// The ticket time panel (legacy TimePanel port): totals + start/stop, the
 	// manual-entry form, and the completed entries with billable toggle and

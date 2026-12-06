@@ -20,7 +20,7 @@ import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { parseEmail } from '$lib/mail';
+import { parseEmail } from '#lib/mail';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
 

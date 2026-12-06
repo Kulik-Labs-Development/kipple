@@ -7,32 +7,32 @@ import { page } from '$app/state';
 	import { type Snippet, onMount } from 'svelte';
 import { get } from 'svelte/store';
 
-	import LoginView from '$lib/components/LoginView.svelte';
-	import MfaSetupView from '$lib/components/MfaSetupView.svelte';
-	import NewTicket from '$lib/components/NewTicket.svelte';
-	import NotificationBell from '$lib/components/NotificationBell.svelte';
-	import PortalView from '$lib/components/PortalView.svelte';
-	import SettingsDrawer from '$lib/components/SettingsDrawer.svelte';
-	import type { DrawerPanel } from '$lib/components/SettingsDrawer.svelte';
-	import SettingsPanel from '$lib/components/SettingsPanel.svelte';
-	import SetupForm from '$lib/components/SetupForm.svelte';
-	import Statusbar from '$lib/components/Statusbar.svelte';
-	import { api, type ClientRow } from '$lib/api-client';
-	import { formatClock } from '$lib/format';
+	import LoginView from '#lib/components/LoginView.svelte';
+	import MfaSetupView from '#lib/components/MfaSetupView.svelte';
+	import NewTicket from '#lib/components/NewTicket.svelte';
+	import NotificationBell from '#lib/components/NotificationBell.svelte';
+	import PortalView from '#lib/components/PortalView.svelte';
+	import SettingsDrawer from '#lib/components/SettingsDrawer.svelte';
+	import type { DrawerPanel } from '#lib/components/SettingsDrawer.svelte';
+	import SettingsPanel from '#lib/components/SettingsPanel.svelte';
+	import SetupForm from '#lib/components/SetupForm.svelte';
+	import Statusbar from '#lib/components/Statusbar.svelte';
+	import { api, type ClientRow } from '#lib/api-client';
+	import { formatClock } from '#lib/format';
 	import {
 		initialsOf,
 		PRESENCE_VALUES,
 		search as searchStore,
 		selectedTicket,
 		type Presence
-	} from '$lib/queue';
-	import { activeTimer, POLL_MS, startTimerPolling, toggleTimer } from '$lib/timer';
-	import type { ColorMode, ThemeId } from '$lib/shared';
-	// the themes subpath, NOT the $lib/shared barrel: the barrel re-exports the
+	} from '#lib/queue';
+	import { activeTimer, POLL_MS, startTimerPolling, toggleTimer } from '#lib/timer';
+	import type { ColorMode, ThemeId } from '#lib/shared';
+	// the themes subpath, NOT the #lib/shared barrel: the barrel re-exports the
 // node:crypto modules (apiKeys, crypto), which the browser build rejects
 // (the legacy @kipple/shared/themes subpath rule, kept across the fold-in)
-import { agentThemes } from '$lib/shared/themes';
-	import { applyTheme, readStoredTheme, watchSystemScheme } from '$lib/theme';
+import { agentThemes } from '#lib/shared/themes';
+	import { applyTheme, readStoredTheme, watchSystemScheme } from '#lib/theme';
 
 	let { data, children }: { data: PageData; children: Snippet } = $props();
 	const me = data.me;

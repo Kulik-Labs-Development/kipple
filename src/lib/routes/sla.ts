@@ -12,7 +12,7 @@ import {
 	updateSlaPolicy
 } from '../sla';
 
-import { BusinessHours, SlaPolicyCreate, SlaPolicyUpdate, SlaSettings } from '$lib/shared';
+import { BusinessHours, SlaPolicyCreate, SlaPolicyUpdate, SlaSettings } from '#lib/shared';
 
 export async function registerSlaRoutes(app: RouteTable): Promise<void> {
 	app.get('/sla/config', async (request, reply) => {

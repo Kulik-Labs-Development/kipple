@@ -1,6 +1,6 @@
 import type { MailProvider } from './providers';
 
-import { type EmailSettings, outboundSender } from '$lib/shared';
+import { type EmailSettings, outboundSender } from '#lib/shared';
 
 // Delivery state machine for one email_outbox row. The DB row is the source
 // of truth (audit log); the in-process due-row sweep is only the trigger, so

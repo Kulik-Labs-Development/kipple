@@ -7,7 +7,7 @@ import { registerApiRoutes } from './registerApiRoutes';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { encryptAtRest } from '$lib/shared';
+import { encryptAtRest } from '#lib/shared';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
 

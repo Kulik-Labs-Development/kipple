@@ -20,7 +20,7 @@ import {
 	ClientUpdate,
 	isPortalTheme,
 	normalizeSelfRegDomains
-} from '$lib/shared';
+} from '#lib/shared';
 
 export function normalizeBranding(
 	branding: ClientBranding | null | undefined

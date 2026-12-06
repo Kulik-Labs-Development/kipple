@@ -7,7 +7,7 @@ import { and, eq } from 'drizzle-orm';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import pino from 'pino';
 
-import { ticketAliasAddress } from '$lib/mail';
+import { ticketAliasAddress } from '#lib/mail';
 import {
 	InboundSourceConfig,
 	InboundWebhooksSettings,
@@ -16,7 +16,7 @@ import {
 	type NormalizedNmsAlert,
 	decryptAtRest,
 	encryptAtRest
-} from '$lib/shared';
+} from '#lib/shared';
 
 const log = pino({ name: 'inbound-webhooks' });
 

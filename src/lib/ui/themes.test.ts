@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { THEMES } from '$lib/shared';
+import { THEMES } from '#lib/shared';
 
 const themesDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'themes');
 

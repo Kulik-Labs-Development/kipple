@@ -2,7 +2,7 @@
 // Profile settings (legacy SettingsPanel): avatar upload, the profile
 // fields, the password change, and the self-service magic-link toggle
 // (staff only, hidden when org-wide SSO is on).
-import { api, type SessionUser } from '$lib/api-client';
+import { api, type SessionUser } from '#lib/api-client';
 
 let {
 	user,

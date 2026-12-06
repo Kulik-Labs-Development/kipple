@@ -4,8 +4,8 @@
 // and the self-registration domain list. The full page behind the
 // drawer's clients + self-registration items.
 import { onMount } from 'svelte';
-import { api, type ClientRow, type ClientBranding } from '$lib/api-client';
-import { portalThemes } from '$lib/shared/themes';
+import { api, type ClientRow, type ClientBranding } from '#lib/api-client';
+import { portalThemes } from '#lib/shared/themes';
 
 let {
 	onSaved,

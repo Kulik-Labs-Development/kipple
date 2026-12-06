@@ -7,7 +7,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { asc, eq, ne } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
-import { UserClientPatch, UserCreate, UserRolePatch } from '$lib/shared';
+import { UserClientPatch, UserCreate, UserRolePatch } from '#lib/shared';
 
 export async function registerUserRoutes(app: RouteTable): Promise<void> {
 	app.get('/users', async (request, reply) => {

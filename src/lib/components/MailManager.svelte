@@ -4,7 +4,7 @@
 // credential handling (a blank password/secret keeps the stored value),
 // a test connection, and an outbox test send against the SAVED config.
 import { onMount } from 'svelte';
-import { api, type EmailSettingsInput, type ProviderStatusView } from '$lib/api-client';
+import { api, type EmailSettingsInput, type ProviderStatusView } from '#lib/api-client';
 
 let {
 	onClose,

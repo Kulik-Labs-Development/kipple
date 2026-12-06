@@ -6,7 +6,7 @@ import {
 	ThemeId,
 	TicketPriority,
 	TicketStatus
-} from '$lib/shared';
+} from '#lib/shared';
 
 // OpenAPI 3.1 for the public REST API (Phase 2, row 1).
 //

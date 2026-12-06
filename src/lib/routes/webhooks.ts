@@ -10,7 +10,7 @@ import {
 	updateWebhook
 } from '../webhooks';
 
-import { WebhookCreate, WebhookUpdate } from '$lib/shared';
+import { WebhookCreate, WebhookUpdate } from '#lib/shared';
 
 // Webhooks are instance-scoped (AGENTS data-isolation rules): staff surfaces
 // only. The payload never leaves the API — the delivery list returns a

@@ -2,8 +2,8 @@
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 
-	import { api, type NotificationRow } from '$lib/api-client';
-	import { relativeTime } from '$lib/queue';
+	import { api, type NotificationRow } from '#lib/api-client';
+	import { relativeTime } from '#lib/queue';
 
 	const POLL_MS = 30_000;
 

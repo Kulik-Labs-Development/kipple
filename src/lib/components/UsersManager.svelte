@@ -9,7 +9,7 @@ import {
 	type ClientRow,
 	type InviteRow,
 	type StaffRow
-} from '$lib/api-client';
+} from '#lib/api-client';
 
 let {
 	onClose,

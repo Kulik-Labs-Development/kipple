@@ -19,15 +19,15 @@ import { buildTemplateVars, getTemplate, listTemplates, renderTemplate } from '.
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
-import { testImapConnection } from '$lib/mail';
+import { testImapConnection } from '#lib/mail';
 import {
 	EmailSettings,
 	EmailTemplateCreate,
 	EmailTemplateUpdate,
 	ImapSettings,
 	OutboxTestSend
-} from '$lib/shared';
-import { outboundSender } from '$lib/shared';
+} from '#lib/shared';
+import { outboundSender } from '#lib/shared';
 
 export async function registerEmailRoutes(app: RouteTable): Promise<void> {
 	app.get('/email', async (request, reply) => {

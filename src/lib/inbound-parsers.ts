@@ -1,4 +1,4 @@
-import type { NmsSource, NormalizedNmsAlert } from '$lib/shared';
+import type { NmsSource, NormalizedNmsAlert } from '#lib/shared';
 
 // Inbound NMS parsers: each maps a vendor payload to the normalized alert
 // shape. A parser returns null when the payload is not a recognizable

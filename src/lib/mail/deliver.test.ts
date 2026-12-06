@@ -3,7 +3,7 @@ import { defaultBackoffMs, deliverOutbox } from './deliver';
 import type { MailProvider, OutboundMessage } from './providers';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { EmailSettings } from '$lib/shared';
+import type { EmailSettings } from '#lib/shared';
 
 const NOW = new Date('2026-08-31T12:00:00.000Z');
 

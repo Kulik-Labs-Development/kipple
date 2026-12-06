@@ -6,7 +6,7 @@ import { apiKeys } from '../db/schema';
 import { and, desc, eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
-import { ApiKeyCreate, generateApiKey } from '$lib/shared';
+import { ApiKeyCreate, generateApiKey } from '#lib/shared';
 
 // Superuser API key management (Phase 2, row 1).
 //

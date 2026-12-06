@@ -3,7 +3,7 @@ import { logAudit } from '../audit';
 import type { RouteTable } from '../compat/http';
 import { loadHoldSettings, saveHoldSettings } from '../holds';
 
-import { HoldSettings } from '$lib/shared';
+import { HoldSettings } from '#lib/shared';
 
 // Instance hold settings (issue #30): how long a held ticket survives before
 // auto-close, and the pre-close warning window. Staff can read, superuser

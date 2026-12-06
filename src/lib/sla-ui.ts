@@ -1,4 +1,4 @@
-import { businessMinutesBetween, type BusinessHours } from '$lib/shared/sla';
+import { businessMinutesBetween, type BusinessHours } from '#lib/shared/sla';
 
 // The SLA chip math for the ticket detail (port of the legacy web lib/sla.ts;
 // the business-hours stepping is the shared one).

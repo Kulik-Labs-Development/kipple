@@ -1,4 +1,4 @@
-import type { ColorMode, TicketPriority, TicketStatus } from '$lib/shared';
+import type { ColorMode, TicketPriority, TicketStatus } from '#lib/shared';
 
 // The one API client for the /v1 surface. Page loads (SSR) and browser code
 // call the same functions (the dogfood rule: no special UI endpoint).

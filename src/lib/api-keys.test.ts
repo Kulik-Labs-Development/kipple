@@ -395,7 +395,7 @@ describe('api keys — lifecycle (Phase 2 row 1)', () => {
 			const agentId = (
 				await db.select({ id: users.id }).from(users).where(eq(users.email, 'agent@keys.test'))
 			)[0]!.id;
-			const { generateApiKey } = await import('$lib/shared');
+			const { generateApiKey } = await import('#lib/shared');
 			const generated = generateApiKey();
 			await db
 				.insert(apiKeys)
@@ -489,7 +489,7 @@ describe('api keys — lifecycle (Phase 2 row 1)', () => {
 			contactCookieA = await signIn(app, 'ada@acme.test', 'ada-contact-pass');
 
 			// a key created BY the contact user: same rights as that user, nothing more
-			const { generateApiKey } = await import('$lib/shared');
+			const { generateApiKey } = await import('#lib/shared');
 			const generated = generateApiKey();
 			await db
 				.insert(apiKeys)

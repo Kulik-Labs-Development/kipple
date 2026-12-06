@@ -1,7 +1,7 @@
 import type { PageServerLoadEvent } from './$types';
 import { error, redirect } from '@sveltejs/kit';
 
-import { ApiError, makeApi, type StaffRow } from '$lib/api-client';
+import { ApiError, makeApi, type StaffRow } from '#lib/api-client';
 
 // The ticket URL is the SLIDE-OVER deep link (F-07): the page renders the
 // queue (same data as /) + the ticket detail as a slide-over panel. The

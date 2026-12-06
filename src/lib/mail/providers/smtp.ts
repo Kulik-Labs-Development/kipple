@@ -1,7 +1,7 @@
 import type { MailProvider, OutboundMessage, ProviderStatus } from './types';
 import nodemailer, { type Transporter } from 'nodemailer';
 
-import type { SmtpEmailConfig } from '$lib/shared';
+import type { SmtpEmailConfig } from '#lib/shared';
 
 export class SmtpProvider implements MailProvider {
 	name = 'smtp';

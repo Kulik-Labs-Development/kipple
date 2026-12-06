@@ -21,7 +21,7 @@ import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { addBusinessMinutes, businessMinutesBetween } from '$lib/shared';
+import { addBusinessMinutes, businessMinutesBetween } from '#lib/shared';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
 

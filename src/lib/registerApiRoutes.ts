@@ -38,7 +38,7 @@ import { registerWebhookRoutes } from './routes/webhooks';
 import { seedDefaultTemplates } from './templates';
 import { eq } from 'drizzle-orm';
 
-import { type ClientBranding, PreferencesPatch, SetupRequest } from '$lib/shared';
+import { type ClientBranding, PreferencesPatch, SetupRequest } from '#lib/shared';
 
 async function instanceSetupRequired(): Promise<boolean> {
 	const [row] = await db.select({ id: users.id }).from(users).limit(1);

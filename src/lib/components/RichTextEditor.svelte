@@ -7,7 +7,7 @@
 	import StarterKit from '@tiptap/starter-kit';
 	import Image from '@tiptap/extension-image';
 	import Placeholder from '@tiptap/extension-placeholder';
-	import { FontSize, FONT_SIZE_CLASSES } from '$lib/tiptap/fontSize';
+	import { FontSize, FONT_SIZE_CLASSES } from '#lib/tiptap/fontSize';
 
 	// Rich composer for ticket updates (F-14) — the legacy RichTextEditor
 	// ported onto svelte-tiptap: the same TipTap engine, so the emitted

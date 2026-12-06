@@ -1,7 +1,7 @@
 import type { PageServerLoadEvent } from './$types';
 import { redirect } from '@sveltejs/kit';
 
-import { makeApi, type StaffRow } from '$lib/api-client';
+import { makeApi, type StaffRow } from '#lib/api-client';
 
 // Queue home (the workspace). The list is the FULL scope-filtered set
 // (the API's client-scope is applied server-side); the rail's live

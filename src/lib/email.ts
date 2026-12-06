@@ -11,7 +11,7 @@ import {
 	createM365Provider,
 	createSmtpProvider,
 	deliverOutbox
-} from '$lib/mail';
+} from '#lib/mail';
 import {
 	EmailSettings,
 	ImapSettings,
@@ -23,7 +23,7 @@ import {
 	isEncryptedValue,
 	isHtmlBody,
 	outboundSender
-} from '$lib/shared';
+} from '#lib/shared';
 
 const log = pino({ name: 'mail' });
 

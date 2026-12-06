@@ -7,9 +7,9 @@
 // default that a per-user row shadows looks like a dead save button.
 import { onDestroy, onMount } from 'svelte';
 
-import { api } from '$lib/api-client';
-import { agentThemes, portalThemes } from '$lib/shared/themes';
-import { applyTheme } from '$lib/theme';
+import { api } from '#lib/api-client';
+import { agentThemes, portalThemes } from '#lib/shared/themes';
+import { applyTheme } from '#lib/theme';
 
 let {
 	onClose,

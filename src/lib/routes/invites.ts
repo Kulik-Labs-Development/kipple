@@ -8,7 +8,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { createHash, randomUUID } from 'node:crypto';
 
-import { InstanceInvites, InviteAccept, InviteCreate } from '$lib/shared';
+import { InstanceInvites, InviteAccept, InviteCreate } from '#lib/shared';
 
 // Admin invites (issue #32 / PLAN §3): staff are admin-invited via an email
 // token link and must enroll MFA on first login. The token is a UUID and

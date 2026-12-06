@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 import http from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { decryptAtRest } from '$lib/shared';
+import { decryptAtRest } from '#lib/shared';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
 

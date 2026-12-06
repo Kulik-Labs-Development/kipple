@@ -2,16 +2,16 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import type { PageData } from '../$types';
 	import { page } from '$app/state';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 	import {
 		api,
 		ApiError,
 		type SlaConfig,
 		type TicketPatch
-	} from '$lib/api-client';
-	import { formatFileSize, formatStamp } from '$lib/format';
-	import { formatRemainingMinutes, slaRemainingMinutes, slaStateClass, slaStateLabel, type SlaState } from '$lib/sla-ui';
+	} from '#lib/api-client';
+	import { formatFileSize, formatStamp } from '#lib/format';
+	import { formatRemainingMinutes, slaRemainingMinutes, slaStateClass, slaStateLabel, type SlaState } from '#lib/sla-ui';
 	import {
 		filterQueue,
 		initialsOf,
@@ -29,15 +29,15 @@ import { browser } from '$app/environment';
 		TICKET_STATUSES,
 		type RailSel,
 		type SortMode
-	} from '$lib/queue';
-	import { toRenderable, textOfHtml } from '$lib/rich';
-import { stagedUploads, stagedUploadsList } from '$lib/stagedUploads';
-import { refreshActiveTimer } from '$lib/timer';
+	} from '#lib/queue';
+	import { toRenderable, textOfHtml } from '#lib/rich';
+import { stagedUploads, stagedUploadsList } from '#lib/stagedUploads';
+import { refreshActiveTimer } from '#lib/timer';
 
-	import QueueCard from '$lib/components/QueueCard.svelte';
-	import QueueRail from '$lib/components/QueueRail.svelte';
-	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
-import TimePanel from '$lib/components/TimePanel.svelte';
+	import QueueCard from '#lib/components/QueueCard.svelte';
+	import QueueRail from '#lib/components/QueueRail.svelte';
+	import RichTextEditor from '#lib/components/RichTextEditor.svelte';
+import TimePanel from '#lib/components/TimePanel.svelte';
 
 	// F-07 slide-over: the ticket URL is a deep link that renders the queue
 	// (same data as /) with the detail as a right-hand panel over it — the

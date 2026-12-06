@@ -9,7 +9,7 @@ import {
 	API_KEY_SCOPES,
 	type ApiKeyRow,
 	type ApiKeyScope
-} from '$lib/api-client';
+} from '#lib/api-client';
 
 let {
 	onClose,

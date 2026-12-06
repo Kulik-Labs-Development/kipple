@@ -12,7 +12,7 @@ import {
 } from '../inbound';
 import { eq } from 'drizzle-orm';
 
-import { NMS_SOURCES, type NmsSource } from '$lib/shared';
+import { NMS_SOURCES, type NmsSource } from '#lib/shared';
 
 // The admin surface mirrors the outbound webhook RBAC: staff can read the
 // inbound config, superusers write it. The vendor POST below is

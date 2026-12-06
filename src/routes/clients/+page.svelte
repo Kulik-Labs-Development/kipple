@@ -4,8 +4,8 @@
 // clients / self-registration items (both land here, legacy behavior).
 import { goto, invalidateAll } from '$app/navigation';
 import type { PageData } from '../$types';
-import ClientManager from '$lib/components/ClientManager.svelte';
-import { selectedTicket } from '$lib/queue';
+import ClientManager from '#lib/components/ClientManager.svelte';
+import { selectedTicket } from '#lib/queue';
 import { get } from 'svelte/store';
 
 let { data }: { data: PageData } = $props();

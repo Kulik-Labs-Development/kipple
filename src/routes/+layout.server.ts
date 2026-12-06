@@ -1,6 +1,6 @@
 import type { LayoutServerLoadEvent } from './$types';
 
-import { type MeResponse, makeApi } from '$lib/api-client';
+import { type MeResponse, makeApi } from '#lib/api-client';
 
 // SSR session + branding for every page. The dogfood rule in action: the
 // layout loads through the same /v1 client the browser uses (event.fetch

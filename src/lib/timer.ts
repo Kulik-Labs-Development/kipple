@@ -1,6 +1,6 @@
 import { get, writable, type Writable } from 'svelte/store';
 
-import { api, type TimeEntryRow } from '$lib/api-client';
+import { api, type TimeEntryRow } from '#lib/api-client';
 
 export interface TimerState {
 	entry: TimeEntryRow | null;

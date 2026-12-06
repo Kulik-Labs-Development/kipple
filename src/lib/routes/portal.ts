@@ -9,7 +9,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { eq, ilike } from 'drizzle-orm';
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import { type ClientBranding, emailDomainMatches } from '$lib/shared';
+import { type ClientBranding, emailDomainMatches } from '#lib/shared';
 
 // Pre-sign-in portal branding (the login screen). Resolution is by email:
 // email -> contact -> primary client (the same contact_clients link /v1/me

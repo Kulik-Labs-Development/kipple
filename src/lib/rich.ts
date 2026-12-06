@@ -5,7 +5,7 @@
 // document, so no script ever executes: <script> is neither allowed nor
 // forbidden-with-subtree — it is an unknown tag, and unknown script-like
 // elements get unwrapped to inert text by the parser's content model.
-import { isHtmlBody } from '$lib/shared/rich';
+import { isHtmlBody } from '#lib/shared/rich';
 
 const ALLOWED_TAGS: Record<string, true> = {
 	p: true,

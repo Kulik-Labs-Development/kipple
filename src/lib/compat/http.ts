@@ -5,7 +5,7 @@
 // Each ported route module still exports `register*(app)`, where `app` is a
 // small route table (get/post/patch/delete/options) mirroring the fastify
 // registration surface the handlers were written against. Two consumers:
-//   1. `$lib/endpoints` (`handlerFor`, used by the per-endpoint
+//   1. `#lib/endpoints` (`handlerFor`, used by the per-endpoint
 //      src/routes/v1/**/+server.ts routes) turns the table entries into
 //      SvelteKit request handlers — the production path.
 //   2. `compat/inject.ts` (the test harness) is a drop-in stand-in for
@@ -22,7 +22,7 @@
 import type { ApiKeyIdentity } from '../api-keys';
 import { Readable } from 'node:stream';
 
-import { KippleError } from '$lib/shared';
+import { KippleError } from '#lib/shared';
 
 export type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'OPTIONS';
 

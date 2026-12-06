@@ -11,7 +11,7 @@ import {
 import { SMTPServer } from 'smtp-server';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import type { M365EmailConfig } from '$lib/shared';
+import type { M365EmailConfig } from '#lib/shared';
 
 // Fake Entra / Graph server for the token client + graph paths. Records every
 // request and plays back canned responses per URL.

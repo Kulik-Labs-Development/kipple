@@ -5,7 +5,7 @@ import { db } from '../db';
 import { settings } from '../db/schema';
 import { eq } from 'drizzle-orm';
 
-import { InstanceDefaults } from '$lib/shared';
+import { InstanceDefaults } from '#lib/shared';
 
 // Instance-wide theme defaults (UI triage 09-02, batch B). One settings row
 // per surface: 'theme' = the portal/instance default (the row /api/me already

@@ -5,7 +5,7 @@
 		shortDate,
 		statusLedClass,
 		type QueueTicket
-	} from '$lib/queue';
+	} from '#lib/queue';
 
 	// One queue row (the legacy QueuePane card): LED + status + number +
 	// subject + updated age, the client row, and the metadata strip

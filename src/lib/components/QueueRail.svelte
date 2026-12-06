@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { ClientRow } from '$lib/api-client';
-	import { TICKET_STATUSES, type QueueCounts, type RailSel } from '$lib/queue';
+	import type { ClientRow } from '#lib/api-client';
+	import { TICKET_STATUSES, type QueueCounts, type RailSel } from '#lib/queue';
 
 	// Filter rail (the legacy QueuePane rail port): STATUS group +
 	// "assigned to me" + CLIENTS group, every row a live count derived

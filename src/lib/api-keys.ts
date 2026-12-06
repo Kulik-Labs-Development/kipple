@@ -2,7 +2,7 @@ import { db } from './db';
 import { apiKeys, users } from './db/schema';
 import { eq } from 'drizzle-orm';
 
-import { type ApiKeyScope, apiKeyFromHeader, sha256Hex } from '$lib/shared';
+import { type ApiKeyScope, apiKeyFromHeader, sha256Hex } from '#lib/shared';
 
 // Bearer API key auth (Phase 2, row 1), parallel to the cookie session path
 // which is left untouched.

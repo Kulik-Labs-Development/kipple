@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import '$lib/ui/themes.css';
+@import './lib/ui/themes.css';
 
 /* Default token set (console/dark) — the theme CSS files override per
    data-theme/data-mode. Same defaults the old web app shipped. */

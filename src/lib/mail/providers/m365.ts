@@ -1,7 +1,7 @@
 import type { MailProvider, OutboundMessage, ProviderStatus } from './types';
 import nodemailer, { type Transporter } from 'nodemailer';
 
-import type { M365EmailConfig } from '$lib/shared';
+import type { M365EmailConfig } from '#lib/shared';
 
 // Microsoft 365 / Exchange Online outbound (PLAN §5b, Phase 2).
 //

@@ -5,7 +5,7 @@ import { and, eq, inArray, lt, ne } from 'drizzle-orm';
 import { mkdir, rename, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 
-import { UploadSettings, mimeAllowed } from '$lib/shared';
+import { UploadSettings, mimeAllowed } from '#lib/shared';
 
 export type UploadSettingsView = { maxMb: number; allowedMimes: string[] };
 

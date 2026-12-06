@@ -1,4 +1,4 @@
-import type { TicketPriority } from '$lib/shared';
+import type { TicketPriority } from '#lib/shared';
 import { writable, type Writable } from 'svelte/store';
 
 // Queue frame helpers — the port of the legacy web queue/tickets library

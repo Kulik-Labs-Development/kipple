@@ -15,7 +15,7 @@ import {
 	type SlaTargets,
 	addBusinessMinutes,
 	businessMinutesBetween
-} from '$lib/shared';
+} from '#lib/shared';
 
 const log = pino({ name: 'sla' });
 

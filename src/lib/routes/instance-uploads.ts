@@ -5,7 +5,7 @@ import { db } from '../db';
 import { settings } from '../db/schema';
 import { effectiveUploadSettings } from '../uploads';
 
-import { type UploadSettings, UploadSettingsPatch } from '$lib/shared';
+import { type UploadSettings, UploadSettingsPatch } from '#lib/shared';
 
 // Superuser upload settings (plan row 18 part 1): max file size + the
 // editable MIME allowlist. One settings row ('uploads'); absent = env

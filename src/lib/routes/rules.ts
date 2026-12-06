@@ -7,7 +7,7 @@ import { listRuleRuns, previewRules } from '../rules';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
-import { RULE_EVENTS, RuleCreate, RuleUpdate } from '$lib/shared';
+import { RULE_EVENTS, RuleCreate, RuleUpdate } from '#lib/shared';
 
 const TestRequest = {
 	parse(body: unknown) {

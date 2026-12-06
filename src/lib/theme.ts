@@ -1,4 +1,4 @@
-import type { ColorMode } from '$lib/shared';
+import type { ColorMode } from '#lib/shared';
 
 // Port of the old web theme application (same localStorage key, same
 // data-theme/data-mode attributes the @kipple/ui theme CSS targets).

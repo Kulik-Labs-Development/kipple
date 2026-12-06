@@ -11,8 +11,8 @@ import {
 	type InboundSourceView,
 	type WebhookDeliveryView,
 	type WebhookView
-} from '$lib/api-client';
-import { RULE_EVENTS } from '$lib/shared/schemas';
+} from '#lib/api-client';
+import { RULE_EVENTS } from '#lib/shared/schemas';
 
 let {
 	clients,

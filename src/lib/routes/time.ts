@@ -13,7 +13,7 @@ import { tickets, timeEntries, users } from '../db/schema';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
-import { TimeEntryManual, TimeEntryStart, TimeEntryUpdate } from '$lib/shared';
+import { TimeEntryManual, TimeEntryStart, TimeEntryUpdate } from '#lib/shared';
 
 async function ticketInScope(ticketId: string, scope: Awaited<ReturnType<typeof clientScope>>) {
 	const [ticket] = await db.select().from(tickets).where(eq(tickets.id, ticketId));

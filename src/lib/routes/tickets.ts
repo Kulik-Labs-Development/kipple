@@ -28,8 +28,8 @@ import { emitWebhookEvents } from '../webhooks';
 import { and, desc, eq, ilike, inArray, ne } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
-import { ticketAliasAddress } from '$lib/mail';
-import { type AttachmentView, TicketCreate, TicketUpdate, UpdateCreate } from '$lib/shared';
+import { ticketAliasAddress } from '#lib/mail';
+import { type AttachmentView, TicketCreate, TicketUpdate, UpdateCreate } from '#lib/shared';
 
 // SLA internals are staff data; portal views never leak due times/states.
 type SlaFields = Pick<

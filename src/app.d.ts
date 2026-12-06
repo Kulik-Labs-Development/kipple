@@ -1,4 +1,4 @@
-import type { ApiKeyIdentity } from '$lib/api-keys';
+import type { ApiKeyIdentity } from '#lib/api-keys';
 
 declare global {
 	namespace App {

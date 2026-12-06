@@ -1,7 +1,7 @@
 import type { ProviderStatus } from './providers/types';
 import { ImapFlow, type ImapFlow as ImapFlowClient } from 'imapflow';
 
-import type { ImapSettings } from '$lib/shared';
+import type { ImapSettings } from '#lib/shared';
 
 function toConnectOptions(settings: ImapSettings) {
 	return {

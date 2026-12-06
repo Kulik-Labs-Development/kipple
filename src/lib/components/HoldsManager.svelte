@@ -3,7 +3,7 @@
 // the optional pre-close warning window (feeds the rule engine — nothing
 // sends by itself). Blank = off.
 import { onMount } from 'svelte';
-import { api } from '$lib/api-client';
+import { api } from '#lib/api-client';
 
 let {
 	onClose,

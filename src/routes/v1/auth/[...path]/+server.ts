@@ -1,8 +1,8 @@
 import type { RequestEvent } from '@sveltejs/kit';
 
-import { getAuth } from '$lib/auth';
-import { db } from '$lib/db';
-import { users } from '$lib/db/schema';
+import { getAuth } from '#lib/auth';
+import { db } from '#lib/db';
+import { users } from '#lib/db/schema';
 
 // The better-auth API, mounted at /v1/auth (the old apps/api mounted the
 // same handler at /api/auth/*). Cookie/session semantics are unchanged;

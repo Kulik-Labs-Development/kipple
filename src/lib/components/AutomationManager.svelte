@@ -12,9 +12,9 @@ import {
 	type RuleRow,
 	type RuleTestMatch,
 	type StaffRow
-} from '$lib/api-client';
-import { RULE_EVENTS, type RuleEventName } from '$lib/shared/schemas';
-import { TICKET_PRIORITIES, TICKET_STATUSES, selectedTicket } from '$lib/queue';
+} from '#lib/api-client';
+import { RULE_EVENTS, type RuleEventName } from '#lib/shared/schemas';
+import { TICKET_PRIORITIES, TICKET_STATUSES, selectedTicket } from '#lib/queue';
 
 let {
 	clients,

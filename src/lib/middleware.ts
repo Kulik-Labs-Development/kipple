@@ -20,7 +20,7 @@ import { db } from './db';
 import { twoFactor, users } from './db/schema';
 import { and, eq } from 'drizzle-orm';
 
-import { toErrorBody } from '$lib/shared';
+import { toErrorBody } from '#lib/shared';
 
 export interface ApiKeyLocals {
 	apiKeyAuth?: ApiKeyIdentity | null;

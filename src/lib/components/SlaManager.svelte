@@ -3,8 +3,8 @@
 // (per-day windows), and the policy list (targets per priority). The
 // config prop is refetched by the parent after every mutation, so the
 // policy list is always fresh.
-import type { SlaConfig, SlaPolicy } from '$lib/api-client';
-import { api } from '$lib/api-client';
+import type { SlaConfig, SlaPolicy } from '#lib/api-client';
+import { api } from '#lib/api-client';
 
 const DAYS = [
 	{ day: 1, label: 'mon' },

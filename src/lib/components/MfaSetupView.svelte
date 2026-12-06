@@ -2,7 +2,7 @@
 // Two-factor setup (legacy MfaSetupView, parity C-F): the mandatory TOTP
 // enrollment after an invited account signs up - password confirm, key +
 // backup codes, 6-digit verify. Labels = legacy EN bytes, inlined.
-	import { ApiError, api, type SessionUser } from '$lib/api-client';
+	import { ApiError, api, type SessionUser } from '#lib/api-client';
 
 	type Step = 'password' | 'confirm' | 'done';
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { TICKET_PRIORITIES, parseTags } from '$lib/queue';
-	import { api } from '$lib/api-client';
+	import { TICKET_PRIORITIES, parseTags } from '#lib/queue';
+	import { api } from '#lib/api-client';
 
 	let {
 		clients,

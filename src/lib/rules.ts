@@ -7,7 +7,7 @@ import { buildTemplateVars, getEnabledTemplate, renderTemplate } from './templat
 import { desc, eq } from 'drizzle-orm';
 import { createHmac, randomUUID } from 'node:crypto';
 
-import { RuleAction, type RuleEventName, RuleMatch } from '$lib/shared';
+import { RuleAction, type RuleEventName, RuleMatch } from '#lib/shared';
 
 export interface RuleTicketSnapshot {
 	id: string;

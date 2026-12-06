@@ -7,7 +7,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { and, eq, ilike, inArray, ne } from 'drizzle-orm';
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import { ContactClientLink, ContactCreate, ContactUpdate } from '$lib/shared';
+import { ContactClientLink, ContactCreate, ContactUpdate } from '#lib/shared';
 
 async function clientExists(id: string): Promise<boolean> {
 	const [row] = await db.select({ id: clients.id }).from(clients).where(eq(clients.id, id));

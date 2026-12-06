@@ -3,8 +3,8 @@
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
 
-	import QueueCard from '$lib/components/QueueCard.svelte';
-	import QueueRail from '$lib/components/QueueRail.svelte';
+	import QueueCard from '#lib/components/QueueCard.svelte';
+	import QueueRail from '#lib/components/QueueRail.svelte';
 	import {
 		filterQueue,
 		overdueCount,
@@ -16,7 +16,7 @@
 		sortTickets,
 		type RailSel,
 		type SortMode
-	} from '$lib/queue';
+	} from '#lib/queue';
 
 	let { data }: { data: PageData } = $props();
 	const userId = data.me!.user.id;

@@ -12,13 +12,13 @@
 //     boot.
 //   - /v1/* then runs the api gate (MFA-on-first-login + bearer API key,
 //     the ported pair of old apps/api preHandler hooks).
-import { building } from '$app/environment';
+import { building } from '$app/env';
 import type { RequestEvent } from '@sveltejs/kit';
 
-import { getAuth } from '$lib/auth';
-import { runMigrations } from '$lib/db/migrate';
-import { startBackground } from '$lib/jobs';
-import { apiGate } from '$lib/middleware';
+import { getAuth } from '#lib/auth';
+import { runMigrations } from '#lib/db/migrate';
+import { startBackground } from '#lib/jobs';
+import { apiGate } from '#lib/middleware';
 
 let migrationsPromise: Promise<void> | null = null;
 

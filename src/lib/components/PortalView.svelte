@@ -6,18 +6,18 @@
 // Labels = legacy i18n EN bytes (portal.* + workspace.signOut), inlined.
 import { onMount } from 'svelte';
 
-import RichTextEditor from '$lib/components/RichTextEditor.svelte';
+import RichTextEditor from '#lib/components/RichTextEditor.svelte';
 import {
 api,
 type ClientBranding,
 type SessionUser,
 type TicketDetail,
 type TicketRow
-} from '$lib/api-client';
-import { formatFileSize, formatStamp } from '$lib/format';
-import { relativeTime, statusLedClass } from '$lib/queue';
-import { stagedUploads, stagedUploadsList } from '$lib/stagedUploads';
-import { textOfHtml, toRenderable } from '$lib/rich';
+} from '#lib/api-client';
+import { formatFileSize, formatStamp } from '#lib/format';
+import { relativeTime, statusLedClass } from '#lib/queue';
+import { stagedUploads, stagedUploadsList } from '#lib/stagedUploads';
+import { textOfHtml, toRenderable } from '#lib/rich';
 
 const POLL_MS = 30_000;
 

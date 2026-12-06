@@ -19,7 +19,7 @@ import {
 	cleanEmailSubject,
 	extractThreadSignals,
 	ticketAliasAddress
-} from '$lib/mail';
+} from '#lib/mail';
 
 const log = pino({ name: 'ingest' });
 

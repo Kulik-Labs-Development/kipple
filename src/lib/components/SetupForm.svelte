@@ -5,7 +5,7 @@
 // bytes (setup.* + login.*), inlined.
 import { goto, invalidateAll } from '$app/navigation';
 
-import { ApiError, api } from '$lib/api-client';
+import { ApiError, api } from '#lib/api-client';
 
 let instanceName = $state('');
 let ownerName = $state('');

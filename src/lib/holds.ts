@@ -9,7 +9,7 @@ import { and, eq, isNotNull } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import pino from 'pino';
 
-import { type HoldSettings } from '$lib/shared';
+import { type HoldSettings } from '#lib/shared';
 
 const log = pino({ name: 'holds' });
 

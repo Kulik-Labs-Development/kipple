@@ -11,7 +11,7 @@ import {
 	WebhookUpdate,
 	decryptAtRest,
 	encryptAtRest
-} from '$lib/shared';
+} from '#lib/shared';
 
 function authSecret(): string {
 	const secret = process.env.AUTH_SECRET;

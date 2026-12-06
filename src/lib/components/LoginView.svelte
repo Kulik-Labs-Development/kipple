@@ -10,7 +10,7 @@
 // path); first-run setup takes precedence (mode 'setup' in the legacy).
 import { goto, invalidateAll } from '$app/navigation';
 
-import { ApiError, api } from '$lib/api-client';
+import { ApiError, api } from '#lib/api-client';
 
 type Mode = 'client' | 'agent';
 
