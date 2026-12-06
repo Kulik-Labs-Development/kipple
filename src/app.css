@@ -4727,3 +4727,105 @@ byte port). The contact renders this on every route. */
 	font-size: 12px;
 	color: var(--color-danger);
 }
+
+/* Invite accept + MFA setup (parity C-F) */
+.auth-center {
+	display: grid;
+	min-height: 100vh;
+	place-items: center;
+	padding: 16px;
+}
+.auth-card {
+	width: 100%;
+	max-width: 24rem;
+	border: 1px solid var(--color-line);
+	background: var(--color-ink);
+	padding: 20px;
+}
+.auth-kicker {
+	margin-bottom: 4px;
+	font-size: 14px;
+	letter-spacing: 0.1em;
+	color: var(--color-accent);
+}
+.auth-text {
+	margin: 0;
+	font-size: 12px;
+	color: var(--color-dim);
+}
+.auth-text-ok {
+	margin: 0;
+	font-size: 12px;
+	color: var(--color-ok);
+}
+.auth-lead {
+	margin: 0 0 12px;
+	font-size: 12px;
+	color: var(--color-dim);
+}
+.auth-role {
+	color: var(--color-fg);
+}
+.auth-input {
+	width: 100%;
+	box-sizing: border-box;
+	border: 1px solid var(--color-line);
+	background: var(--color-panel);
+	padding: 4px 8px;
+	font: inherit;
+	font-size: 12px;
+	color: var(--color-fg);
+	outline: none;
+}
+.auth-input:focus {
+	border-color: var(--color-accent);
+}
+.auth-key {
+	resize: none;
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 10px;
+}
+.auth-codes {
+	border: 1px solid var(--color-line);
+	background: var(--color-panel);
+	padding: 8px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 10px;
+	line-height: 1.6;
+	white-space: pre-wrap;
+}
+.auth-error {
+	border: 1px solid var(--color-danger);
+	padding: 8px 12px;
+	font-size: 12px;
+	color: var(--color-danger);
+}
+.auth-btn {
+	border: 1px solid var(--color-accent);
+	background: none;
+	padding: 4px 12px;
+	font: inherit;
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--color-accent);
+	cursor: pointer;
+}
+.auth-btn:hover {
+	background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+.auth-btn:disabled {
+	opacity: 0.5;
+}
+.auth-label {
+	margin-bottom: 4px;
+	font-size: 10px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--color-dim);
+}
+.auth-space {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}

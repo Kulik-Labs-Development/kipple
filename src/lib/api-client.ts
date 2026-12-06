@@ -516,6 +516,10 @@ password: string
 	createInvite(body: { email: string; role?: 'admin' | 'agent' }): Promise<InviteRow>;
 	listInvites(): Promise<InviteRow[]>;
 	revokeInvite(id: string): Promise<void>;
+	inviteStatus: (token: string) => Promise<{ email: string; role: string; expiresAt: string }>;
+	acceptInvite: (body: { token: string; name: string; password: string }) => Promise<{ id: string; email: string; role: string; mfaRequired: boolean }>;
+	enableTwoFactor: (password: string) => Promise<{ method: string; totpURI?: string; backupCodes?: string[] }>;
+	verifyTwoFactor: (code: string) => Promise<{ token: string }>;
 	// --- settings (R-02): SLA --------------------------------------------------
 	slaSetEnabled(enabled: boolean): Promise<{ enabled: boolean }>;
 	slaSetBusinessHours(
@@ -779,6 +783,23 @@ request('/v1/setup', { method: 'POST', body: JSON.stringify(body) }),
 	listInvites: () => request('/v1/invites'),
 	revokeInvite: (id) =>
 		request(`/v1/invites/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+	inviteStatus: (token) =>
+		request(`/v1/invites/accept?token=${encodeURIComponent(token)}`),
+	acceptInvite: (body) =>
+		request('/v1/invites/accept', {
+			method: 'POST',
+			body: JSON.stringify(body)
+		}),
+	enableTwoFactor: (password) =>
+		request('/v1/auth/two-factor/enable', {
+			method: 'POST',
+			body: JSON.stringify({ password, method: 'totp' })
+		}),
+	verifyTwoFactor: (code) =>
+		request('/v1/auth/two-factor/verify-totp', {
+			method: 'POST',
+			body: JSON.stringify({ code })
+		}),
 	slaSetEnabled: (enabled) =>
 		request('/v1/sla/settings', {
 			method: 'POST',

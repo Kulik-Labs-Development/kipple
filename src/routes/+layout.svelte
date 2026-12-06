@@ -7,6 +7,7 @@ import { page } from '$app/state';
 	import { type Snippet, onMount } from 'svelte';
 
 	import LoginView from '$lib/components/LoginView.svelte';
+	import MfaSetupView from '$lib/components/MfaSetupView.svelte';
 	import NewTicket from '$lib/components/NewTicket.svelte';
 	import NotificationBell from '$lib/components/NotificationBell.svelte';
 	import PortalView from '$lib/components/PortalView.svelte';
@@ -229,6 +230,10 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 
 {#if !me && data.setupRequired}
 	<SetupForm />
+{:else if page.url.pathname.startsWith('/invite/')}
+	{@render children()}
+{:else if me && isStaff && me.user.mfaRequired}
+	<MfaSetupView user={me.user} onDone={() => void invalidateAll()} />
 {:else if me && me.user.role === 'contact'}
 	<PortalView
 		user={me.user}
