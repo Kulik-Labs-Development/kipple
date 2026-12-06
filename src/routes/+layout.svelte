@@ -181,12 +181,13 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 	let clients = $state<ClientRow[]>([]);
 
 	async function openNewTicket() {
-		if (clients.length === 0) {
-			try {
-				clients = await api.clients();
-			} catch {
-				clients = [];
-			}
+		// Legacy TicketForm was fed the live client list (refreshClients
+		// after client saves + the 30s poll) - fetch fresh every open so
+		// a client created moments ago is selectable.
+		try {
+			clients = await api.clients();
+		} catch {
+			/* keep the last list - the modal stays usable */
 		}
 		showNewTicket = true;
 	}
@@ -230,7 +231,7 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 
 {#if !me && data.setupRequired}
 	<SetupForm />
-{:else if page.url.pathname.startsWith('/invite/')}
+{:else if /^\/invite\/[^/]+$/.test(page.url.pathname)}
 	{@render children()}
 {:else if me && isStaff && me.user.mfaRequired}
 	<MfaSetupView user={me.user} onDone={() => void invalidateAll()} />

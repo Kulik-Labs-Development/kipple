@@ -1,7 +1,7 @@
 <script lang="ts">
 // System settings page (legacy view === 'system' + systemSection). The
 // drawer's highlighted row IS the URL (/settings/<panel>); every manager
-// self-loads its data (legacy useEffect parity). closeSystem = goto('/').
+// self-loads its data (legacy useEffect parity). closeSystem = back to the open ticket (or /).
 import { goto, invalidateAll } from '$app/navigation';
 import { page } from '$app/state';
 import type { PageData } from '../$types';
@@ -18,6 +18,7 @@ import SettingsPanel from '$lib/components/SettingsPanel.svelte';
 import SlaManager from '$lib/components/SlaManager.svelte';
 import UsersManager from '$lib/components/UsersManager.svelte';
 import WebhooksManager from '$lib/components/WebhooksManager.svelte';
+import { selectedTicket } from '$lib/queue';
 import type { SlaConfig } from '$lib/api-client';
 
 let { data }: { data: PageData } = $props();
@@ -45,8 +46,11 @@ onMount(async () => {
 
 function closeSystem(): void {
 	// Back out of a system settings page: the section unmounts, the queue
-	// returns, and the drawer collapses (the expander rail stays).
-	void goto('/');
+	// returns, and the drawer collapses (the expander rail stays). The
+	// open ticket survives (legacy closeSystem keeps selectedId, so the
+	// slide-over reopens over the queue).
+	const id = selectedTicket.get();
+	void goto(id ? `/tickets/${id}` : '/');
 }
 
 function onChanged(): void {
