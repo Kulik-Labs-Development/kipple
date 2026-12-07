@@ -24,6 +24,7 @@ import { browser } from '$app/env';
 import { stagedUploads, stagedUploadsList } from '#lib/stagedUploads';
 import { refreshActiveTimer } from '#lib/timer';
 
+	import QueueList from '#lib/components/QueueList.svelte';
 	import RichTextEditor from '#lib/components/RichTextEditor.svelte';
 import TimePanel from '#lib/components/TimePanel.svelte';
 
@@ -143,6 +144,15 @@ let fileInput: HTMLInputElement | undefined = $state();
 	}
 </script>
 
+<div class="ticket-view">
+<QueueList
+	tickets={data.tickets}
+	clients={data.clients}
+	staff={data.staff}
+	userId={data.me!.user.id}
+	selectedId={ticket.id}
+	slaEnabled={data.slaEnabled}
+/>
 <aside class="detail-panel">
 	<div class="detail-headwrap">
 		<div class="detail-head-row">
@@ -394,3 +404,4 @@ let fileInput: HTMLInputElement | undefined = $state();
 		<TimePanel ticketId={ticket.id} onChanged={() => void onTimeChanged()} />
 	{/if}
 </aside>
+</div>

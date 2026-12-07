@@ -11,7 +11,7 @@ import { page } from '$app/state';
 	import NewTicket from '#lib/components/NewTicket.svelte';
 	import NotificationBell from '#lib/components/NotificationBell.svelte';
 	import PortalView from '#lib/components/PortalView.svelte';
-	import QueuePanel from '#lib/components/QueuePanel.svelte';
+	import QueueRail from '#lib/components/QueueRail.svelte';
 	import SettingsDrawer from '#lib/components/SettingsDrawer.svelte';
 	import type { DrawerPanel } from '#lib/components/SettingsDrawer.svelte';
 	import SettingsPanel from '#lib/components/SettingsPanel.svelte';
@@ -21,10 +21,13 @@ import { page } from '$app/state';
 	import { formatClock } from '#lib/format';
 	import {
 		initialsOf,
+		parseRail,
 		PRESENCE_VALUES,
+		queueCounts,
 		search as searchStore,
 		selectedTicket,
-		type Presence
+		type Presence,
+		type RailSel,
 	} from '#lib/queue';
 	import { activeTimer, POLL_MS, startTimerPolling, toggleTimer } from '#lib/timer';
 	import type { ColorMode, ThemeId } from '#lib/shared';
@@ -205,15 +208,32 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 
 	let menuOpen = $state(false);
 
-	// The sidebar (tweaks #1): the 28px rail + the 340px tabbed drawer
-	// (queues | settings) are staff-wide; the gear + the settings tab stay
-	// superuser-only. The queue is the app's home, so the drawer opens by
+	// The sidebar: the 28px icon rail (queues for all staff, the system
+	// icon superuser-only) is the tab switcher; the 340px drawer shows one
+	// tab at a time and its head is the current tab's title (queues |
+	// settings). The queue is the app's home, so the drawer opens by
 	// default on the queues tab. The highlighted settings row IS the URL
 	// (/settings/<panel>); clients + self-registration open the /clients
 	// page (the legacy view state, ported as a route).
 	let drawerOpen = $state(true);
 	// svelte-ignore state_referenced_locally — seeded once from the URL (the queue is the app's home; /settings/* opens on the settings tab)
 	let drawerTab = $state<'queues' | 'settings'>(page.url.pathname.startsWith('/settings/') ? 'settings' : 'queues');
+	// The queue rail (drawer queues tab): the selection is URL-driven, so
+	// the rail and the card list (which read the same URL) always agree.
+	const rail = $derived(parseRail(page.url.searchParams));
+	const railCounts = $derived(
+		me ? queueCounts(data.tickets, me.user.id) : { byStatus: {}, byClient: {}, mine: 0 }
+	);
+	function railHref(sel: RailSel): string {
+		if (sel.kind === 'status') return `/?status=${sel.status}`;
+		if (sel.kind === 'client') return `/?client=${encodeURIComponent(sel.clientId)}`;
+		if (sel.kind === 'mine') return '/?mine=1';
+		return '/';
+	}
+	function selectRail(sel: RailSel) {
+		// navigate only when the selection changes (no history spam)
+		if (JSON.stringify(sel) !== JSON.stringify(rail)) goto(railHref(sel));
+	}
 	let showProfile = $state(false);
 	const drawerPanel = $derived(
 		page.url.pathname.startsWith('/settings/')
@@ -326,33 +346,42 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 		<div class="body" class:body-rail={isStaff} class:body-drawer={isStaff && drawerOpen}>
 		{#if isStaff}
 		<aside class="settings-rail">
-			<button class="settings-rail-btn" class:open={drawerOpen && drawerTab === 'queues'} aria-label="queues" title="queues" onclick={() => { drawerOpen = true; drawerTab = 'queues'; }}>
-				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+			<button class="settings-rail-btn" class:open={drawerOpen && drawerTab === 'queues'} aria-label="queues" title="queues" onclick={() => {
+				if (drawerOpen && drawerTab === 'queues') {
+					drawerOpen = false;
+				} else {
+					drawerOpen = true;
+					drawerTab = 'queues';
+				}
+			}}>
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6v12" /><path d="M12 6v12" /><path d="M18 6v12" /></svg>
 			</button>
 			{#if isSuperuser}
-				<button class="settings-rail-btn" class:open={drawerOpen && drawerTab === 'settings'} aria-label="system" title="system" onclick={() => { drawerOpen = true; drawerTab = 'settings'; }}>
-					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+				<button class="settings-rail-btn" class:open={drawerOpen && drawerTab === 'settings'} aria-label="system" title="system" onclick={() => {
+					if (drawerOpen && drawerTab === 'settings') {
+						drawerOpen = false;
+					} else {
+						drawerOpen = true;
+						drawerTab = 'settings';
+					}
+				}}>
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16" /><path d="M12 4v16" /><path d="M18 4v16" /><path d="M3.5 10h5" /><path d="M9.5 15h5" /><path d="M15.5 7h5" /></svg>
 				</button>
 			{/if}
 		</aside>
 		{/if}
 		{#if isStaff && drawerOpen}
 		<div class="settings-drawer">
-			<div class="drawer-head drawer-tabs">
-				<button class="drawer-tab" class:active={drawerTab === 'queues'} onclick={() => (drawerTab = 'queues')}>queues</button>
-				{#if isSuperuser}
-					<button class="drawer-tab" class:active={drawerTab === 'settings'} onclick={() => (drawerTab = 'settings')}>settings</button>
-				{/if}
+			<div class="drawer-head">
+				<span class="drawer-title">{drawerTab === 'settings' ? 'settings' : 'queues'}</span>
 				<button class="drawer-close" aria-label="close panel" onclick={() => (drawerOpen = false)}>close ×</button>
 			</div>
 			{#if drawerTab === 'queues'}
-				<QueuePanel
-					tickets={data.tickets}
-					clients={data.clients}
-					staff={data.staff}
-					userId={me.user.id}
-					selectedId={$selectedTicket}
-					slaEnabled={data.slaEnabled}
+				<QueueRail
+				rail={rail}
+				onrail={selectRail}
+				counts={railCounts}
+				clients={data.clients}
 				/>
 				{:else}
 				<SettingsDrawer current={drawerPanel} onOpen={(panel) => openPanel(panel)} />
