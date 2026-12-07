@@ -2049,8 +2049,9 @@ animation: none;
 
 .drawer-head {
 display: flex;
-align-items: baseline;
-justify-content: space-between;
+align-items: center;
+justify-content: flex-start;
+gap: 10px;
 border-bottom: 2px solid var(--color-line);
 padding: 12px 20px;
 }
@@ -2063,19 +2064,18 @@ text-transform: uppercase;
 color: var(--color-fg);
 }
 
-.drawer-close {
-padding: 0;
+.drawer-collapse {
+display: flex;
+align-items: center;
+justify-content: center;
+padding: 2px;
 border: none;
 background: none;
-font: inherit;
-font-size: 10px;
-letter-spacing: 0.18em;
-text-transform: uppercase;
 color: var(--color-dim);
 cursor: pointer;
 }
 
-.drawer-close:hover {
+.drawer-collapse:hover {
 color: var(--color-fg);
 }
 

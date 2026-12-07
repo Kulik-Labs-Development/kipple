@@ -373,8 +373,8 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 		{#if isStaff && drawerOpen}
 		<div class="settings-drawer">
 			<div class="drawer-head">
+				<button class="drawer-collapse" aria-label="collapse" title="collapse" onclick={() => (drawerOpen = false)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17l-5-5 5-5" /><path d="M18 17l-5-5 5-5" /></svg></button>
 				<span class="drawer-title">{drawerTab === 'settings' ? 'settings' : 'queues'}</span>
-				<button class="drawer-close" aria-label="close panel" onclick={() => (drawerOpen = false)}>close ×</button>
 			</div>
 			{#if drawerTab === 'queues'}
 				<QueueRail
