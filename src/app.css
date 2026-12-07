@@ -1981,6 +1981,7 @@ legacy slide-over; the queue stays visible while the detail is open). */
 thin column with one sliders button; the drawer slides out beside it. */
 .settings-rail {
 display: flex;
+flex-direction: column;
 width: 28px;
 flex-shrink: 0;
 align-items: flex-start;
