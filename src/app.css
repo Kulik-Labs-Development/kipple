@@ -560,6 +560,11 @@ letter-spacing: 0.12em;
 .body {
 	display: grid;
 	grid-template-columns: 1fr;
+	/* The row is 1fr, not auto: an auto row sizes to the tallest item's
+	   content (the 11-card queue list in the drawer) and balloons the
+	   whole frame ~2.4x the viewport, pushing centered content off-screen
+	   (tweaks #1 visual). */
+	grid-template-rows: minmax(0, 1fr);
 	min-height: 0;
 }
 
@@ -1146,18 +1151,15 @@ text-transform: uppercase;
 	font-size: 0.75rem;
 }
 
-/* Ticket detail slide-over (legacy WorkspaceView panel) ---------------- */
-
+/* Ticket detail (tweaks #1): the queue moved to the sidebar tab, so the
+detail IS the main content — full width, static. */
 .detail-panel {
-	position: absolute;
-	inset: 0 0 0 auto;
-	width: 58%;
-	min-width: 520px;
+	position: static;
+	flex: 1;
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	border-left: 2px solid var(--color-line);
 	background: var(--color-panel);
-	z-index: 10;
 }
 
 .detail-headwrap {
@@ -2027,6 +2029,11 @@ display: flex;
 width: 340px;
 flex-shrink: 0;
 flex-direction: column;
+/* Contain the frame: as a .body grid item its automatic min size is the
+min-content of the queue list, which balloons the row (tweaks #1); the
+tab content scrolls inside. */
+min-height: 0;
+overflow: hidden;
 border-right: 2px solid var(--color-line);
 background: var(--color-panel);
 }
@@ -4828,4 +4835,87 @@ byte port). The contact renders this on every route. */
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
+}
+
+/* The sidebar (tweaks #1): the rail is staff-wide (queue tab + the
+superuser system tab); the drawer head is the tab switcher. */
+.settings-rail-btn + .settings-rail-btn {
+	margin-top: 8px;
+}
+
+.drawer-tabs {
+	gap: 4px;
+	padding: 8px 16px 0;
+}
+
+.drawer-tab {
+	background: none;
+	border: none;
+	padding: 8px 6px 10px;
+	font: inherit;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.26em;
+	text-transform: uppercase;
+	color: var(--color-dim);
+	cursor: pointer;
+}
+
+.drawer-tab:hover {
+	color: var(--color-fg);
+}
+
+.drawer-tab.active {
+	color: var(--color-accent);
+}
+
+.drawer-tabs .drawer-close {
+	margin-left: auto;
+}
+
+/* The queue inside the drawer: the rail stacks above the card list;
+the tab head already says "queues" so the rail's own head hides. */
+.queue-in-drawer {
+	flex-direction: column;
+}
+
+.queue-in-drawer .rail {
+	width: 100%;
+	max-height: 45%;
+	overflow-y: auto;
+	border-right: none;
+	border-bottom: 2px solid var(--color-line);
+	padding-top: 12px;
+	padding-bottom: 4px;
+}
+
+.queue-in-drawer .rail-head {
+	display: none;
+}
+
+.queue-in-drawer .queue-main {
+	padding: 16px 20px;
+}
+
+.queue-in-drawer .queue-head {
+	flex-wrap: wrap;
+	gap: 4px 16px;
+}
+
+.queue-in-drawer .queue-head h1 {
+	font-size: 18px;
+}
+
+.queue-in-drawer .queue-empty {
+	padding: 40px 0;
+}
+
+/* The queue home: the queue lives in the sidebar tab, so / is a quiet
+empty state until a ticket is selected. */
+.main-empty {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--color-ink);
 }

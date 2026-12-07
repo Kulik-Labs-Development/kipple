@@ -1,8 +1,7 @@
 <script lang="ts">
-// System settings drawer (Swiss layout, superuser only). An in-flow column
-// that slides out from the left edge — the page area (the queue) stays
-// beside it. Items open system settings sections in that page area;
-// unbuilt rows render as honest stubs with a tag. (Legacy SettingsDrawer.)
+// System settings drawer content (tweaks #1): the settings tab of the
+// tabbed sidebar panel. Items open system settings sections in the main
+// area; unbuilt rows render as honest stubs with a tag. (Legacy SettingsDrawer.)
 export type DrawerPanel =
 	| 'general'
 	| 'appearance'
@@ -70,13 +69,11 @@ const GROUPS: { id: string; items: DrawerItem[] }[] = [
 
 let {
 	current,
-	onOpen,
-	onClose
+	onOpen
 }: {
 	/** The system settings section open in the page area (highlighted row). */
 	current: DrawerPanel | null;
 	onOpen: (panel: DrawerPanel) => void;
-	onClose: () => void;
 } = $props();
 
 // Type-level backstop for the click path: stub rows are disabled, but the
@@ -87,31 +84,24 @@ function openItem(id: DrawerItem['id']): void {
 }
 </script>
 
-<aside class="settings-drawer">
-	<div class="drawer-head">
-		<span class="drawer-title">system settings</span>
-		<button class="drawer-close" onclick={onClose}>close ×</button>
-	</div>
-
-	<div class="drawer-scroll">
-		{#each GROUPS as group (group.id)}
-			<div>
-				<div class="drawer-group">{group.id}</div>
-				{#each group.items as item (item.id)}
-					<button
-						class="drawer-row"
-						class:active={current === item.id}
-						class:stub={item.stub !== undefined}
-						disabled={item.stub !== undefined}
-						onclick={() => openItem(item.id)}
-					>
-						<span class="drawer-row-label">{item.label}</span>
-						{#if item.stub}
-							<span class="drawer-row-tag">{item.stub}</span>
-						{/if}
-					</button>
-				{/each}
-			</div>
-		{/each}
-	</div>
-</aside>
+<div class="drawer-scroll">
+	{#each GROUPS as group (group.id)}
+		<div>
+			<div class="drawer-group">{group.id}</div>
+			{#each group.items as item (item.id)}
+				<button
+					class="drawer-row"
+					class:active={current === item.id}
+					class:stub={item.stub !== undefined}
+					disabled={item.stub !== undefined}
+					onclick={() => openItem(item.id)}
+				>
+					<span class="drawer-row-label">{item.label}</span>
+					{#if item.stub}
+						<span class="drawer-row-tag">{item.stub}</span>
+					{/if}
+				</button>
+			{/each}
+		</div>
+	{/each}
+</div>
