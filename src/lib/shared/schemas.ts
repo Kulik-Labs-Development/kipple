@@ -322,14 +322,16 @@ export type OutboxTestSend = z.infer<typeof OutboxTestSend>;
 export const MAX_ENTRY_DURATION_S = 24 * 3600;
 
 export const TimeEntryStart = z.object({
-	ticketId: z.string().min(1),
+	ticketId: z.string().min(1).optional(),
+	clientId: z.string().min(1).optional(),
 	billable: z.boolean().optional().default(true),
 	note: z.string().max(2000).optional().default('')
 });
 export type TimeEntryStart = z.infer<typeof TimeEntryStart>;
 
 export const TimeEntryManual = z.object({
-	ticketId: z.string().min(1),
+	ticketId: z.string().min(1).optional(),
+	clientId: z.string().min(1).optional(),
 	startedAt: z.coerce.date(),
 	durationS: z.number().int().min(1).max(MAX_ENTRY_DURATION_S),
 	billable: z.boolean().optional().default(true),
@@ -347,10 +349,10 @@ export type TimeEntryUpdate = z.infer<typeof TimeEntryUpdate>;
 
 export const TimeEntryView = z.object({
 	id: z.string(),
-	ticketId: z.string(),
+	ticketId: z.string().nullable(),
 	agentId: z.string(),
 	agentName: z.string().nullable(),
-	clientId: z.string(),
+	clientId: z.string().nullable(),
 	startedAt: z.coerce.date(),
 	durationS: z.number().int().nullable(),
 	billable: z.boolean(),

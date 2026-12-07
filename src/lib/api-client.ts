@@ -154,10 +154,10 @@ export interface TicketPatch {
 
 export interface TimeEntryRow {
 	id: string;
-	ticketId: string;
+	ticketId: string | null;
 	agentId: string;
 	agentName: string | null;
-	clientId: string;
+	clientId: string | null;
 	startedAt: string;
 	durationS: number | null;
 	billable: boolean;
@@ -171,6 +171,7 @@ export interface TimeFilters {
 	billable?: boolean;
 	running?: boolean;
 	completed?: boolean;
+	noTicket?: boolean;
 }
 
 // SLA config (the /v1/sla/config shape; the policy list carries the
@@ -418,10 +419,16 @@ export interface KippleApi {
 	patchTicket(id: string, patch: TicketPatch): Promise<unknown>;
 	listTime(filters?: TimeFilters): Promise<TimeEntryRow[]>;
 	activeTime(): Promise<{ entry: TimeEntryRow | null }>;
-	startTime(body: { ticketId: string; billable?: boolean; note?: string }): Promise<TimeEntryRow>;
+	startTime(body: {
+		ticketId?: string | null;
+		clientId?: string | null;
+		billable?: boolean;
+		note?: string;
+	}): Promise<TimeEntryRow>;
 	stopTime(): Promise<unknown>;
 	addTimeEntry(body: {
-		ticketId: string;
+		ticketId?: string | null;
+		clientId?: string | null;
 		startedAt: string;
 		durationS: number;
 		billable?: boolean;

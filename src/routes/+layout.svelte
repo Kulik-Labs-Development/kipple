@@ -17,6 +17,7 @@ import { page } from '$app/state';
 	import SettingsPanel from '#lib/components/SettingsPanel.svelte';
 	import SetupForm from '#lib/components/SetupForm.svelte';
 	import Statusbar from '#lib/components/Statusbar.svelte';
+	import TimeSection from '#lib/components/TimeSection.svelte';
 	import { api, type ClientRow } from '#lib/api-client';
 	import { formatClock } from '#lib/format';
 	import {
@@ -224,7 +225,7 @@ ticketStream.addEventListener('ticket', () => void invalidateAll());
 	// page (the legacy view state, ported as a route).
 	let drawerOpen = $state(true);
 	// svelte-ignore state_referenced_locally — seeded once from the URL (the queue is the app's home; /settings/* opens on the settings tab)
-	let drawerTab = $state<'queues' | 'settings'>(page.url.pathname.startsWith('/settings/') ? 'settings' : 'queues');
+	let drawerTab = $state<'queues' | 'time' | 'settings'>(page.url.pathname.startsWith('/settings/') ? 'settings' : 'queues');
 	// The queue rail (drawer queues tab): the selection is URL-driven, so
 	// the rail and the card list (which read the same URL) always agree.
 	const rail = $derived(parseRail(page.url.searchParams));
@@ -363,6 +364,16 @@ ticketStream.addEventListener('ticket', () => void invalidateAll());
 			}}>
 				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6v12" /><path d="M12 6v12" /><path d="M18 6v12" /></svg>
 			</button>
+			<button class="settings-rail-btn" class:open={drawerOpen && drawerTab === 'time'} aria-label="time" title="time" onclick={() => {
+				if (drawerOpen && drawerTab === 'time') {
+					drawerOpen = false;
+				} else {
+					drawerOpen = true;
+					drawerTab = 'time';
+				}
+			}}>
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7" /><path d="M12 8v4l2.5 2" /></svg>
+			</button>
 			{#if isSuperuser}
 				<button class="settings-rail-btn" class:open={drawerOpen && drawerTab === 'settings'} aria-label="system" title="system" onclick={() => {
 					if (drawerOpen && drawerTab === 'settings') {
@@ -381,7 +392,7 @@ ticketStream.addEventListener('ticket', () => void invalidateAll());
 		<div class="settings-drawer">
 			<div class="drawer-head">
 				<button class="drawer-collapse" aria-label="collapse" title="collapse" onclick={() => (drawerOpen = false)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17l-5-5 5-5" /><path d="M18 17l-5-5 5-5" /></svg></button>
-				<span class="drawer-title">{drawerTab === 'settings' ? 'settings' : 'queues'}</span>
+				<span class="drawer-title">{drawerTab === 'time' ? 'time' : drawerTab === 'settings' ? 'settings' : 'queues'}</span>
 			</div>
 			{#if drawerTab === 'queues'}
 				<QueueRail
@@ -390,6 +401,8 @@ ticketStream.addEventListener('ticket', () => void invalidateAll());
 				counts={railCounts}
 				clients={data.clients}
 				/>
+				{:else if drawerTab === 'time'}
+				<TimeSection clients={data.clients} staff={data.staff} />
 				{:else}
 				<SettingsDrawer current={drawerPanel} onOpen={(panel) => openPanel(panel)} />
 			{/if}

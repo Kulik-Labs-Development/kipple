@@ -1533,6 +1533,90 @@ legacy slide-over; the queue stays visible while the detail is open). */
 	color: var(--color-danger);
 }
 
+/* Generic time section (tweaks queue item #2) --------------------------- */
+.time-section { display: flex; flex-direction: column; gap: 12px; padding: 12px 20px; }
+.ts-filters { display: flex; gap: 8px; }
+.ts-select { flex: 1; min-width: 0; border: 1px solid var(--color-line); background: var(--color-ink); padding: 6px; font: inherit; font-size: 12px; color: var(--color-fg); outline: none; }
+.ts-timer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ts-dim { font-size: 12px; color: var(--color-dim); }
+.ts-start {
+	border: 1px solid var(--color-ok);
+	background: color-mix(in srgb, var(--color-ok) 10%, transparent);
+	padding: 2px 12px;
+	font: inherit;
+	font-size: 12px;
+	letter-spacing: 0.1em;
+	color: var(--color-ok);
+	cursor: pointer;
+}
+.ts-start:disabled {
+	opacity: 0.5;
+}
+.ts-stop {
+	border: 1px solid var(--color-danger);
+	background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+	padding: 2px 12px;
+	font: inherit;
+	font-size: 12px;
+	letter-spacing: 0.1em;
+	color: var(--color-danger);
+	cursor: pointer;
+}
+.ts-stop:disabled {
+	opacity: 0.5;
+}
+.ts-manual {
+	border: 1px solid var(--color-line);
+	background: none;
+	padding: 2px 8px;
+	font: inherit;
+	font-size: 12px;
+	color: var(--color-dim);
+	cursor: pointer;
+}
+.ts-manual:hover {
+	border-color: var(--color-accent);
+	color: var(--color-accent);
+}
+.ts-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border: 1px solid var(--color-line); padding: 12px; }
+.ts-form .field { display: block; }
+.ts-form .field span { display: block; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--color-dim); }
+.ts-form .field input, .ts-form .field select { width: 100%; border: 1px solid var(--color-line); background: var(--color-ink); padding: 8px; font: inherit; font-size: 14px; color: var(--color-fg); outline: none; }
+.ts-form-end { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.ts-billable-label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-dim); }
+.ts-submit {
+	border: 1px solid var(--color-accent);
+	background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+	padding: 6px 12px;
+	font: inherit;
+	font-size: 12px;
+	color: var(--color-accent);
+	cursor: pointer;
+}
+.ts-submit:disabled {
+	opacity: 0.5;
+}
+.ts-error { margin: 0; font-size: 12px; color: var(--color-danger); }
+.ts-rows { max-height: 480px; overflow-y: auto; border-top: 1px solid var(--color-line); }
+.ts-row { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--color-line); padding: 6px 0; font-size: 12px; }
+.ts-dur { width: 64px; flex-shrink: 0; color: var(--color-dim); }
+.ts-who { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--color-fg); }
+.ts-client { flex-shrink: 0; max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--color-dim); }
+.ts-stamp { flex-shrink: 0; color: var(--color-dim); }
+.ts-row input[type="checkbox"] { flex-shrink: 0; margin: 0; }
+.ts-del {
+	flex-shrink: 0;
+	background: none;
+	border: none;
+	font: inherit;
+	color: var(--color-dim);
+	cursor: pointer;
+}
+.ts-del:hover {
+	color: var(--color-danger);
+}
+.ts-empty { margin: 12px 0; font-size: 12px; color: var(--color-dim); }
+
 /* Login ---------------------------------------------------------------- */
 
 .login-wrap {

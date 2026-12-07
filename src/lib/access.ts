@@ -67,8 +67,8 @@ export async function clientScope(user: SessionUser): Promise<ClientScope> {
 	return row?.clientId ? { kind: 'clients', ids: [row.clientId] } : { kind: 'all' };
 }
 
-export function inScope(scope: ClientScope, clientId: string): boolean {
-	return scope.kind === 'all' || scope.ids.includes(clientId);
+export function inScope(scope: ClientScope, clientId: string | null): boolean {
+	return scope.kind === 'all' || (clientId !== null && scope.ids.includes(clientId));
 }
 
 export function clientFilter(scope: ClientScope) {

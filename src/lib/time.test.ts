@@ -324,4 +324,164 @@ describe('time tracking', () => {
 		});
 		expect(start.statusCode).toBe(403);
 	});
+
+	it('records no-ticket (generic) entries: round-trip, manual, filters', async () => {
+		const start = await app.inject({
+			method: 'POST',
+			url: '/v1/time/start',
+			headers: { cookie },
+			payload: { note: 'on-site without a ticket' }
+		});
+		expect(start.statusCode).toBe(201);
+		expect(start.json().ticketId).toBeNull();
+		expect(start.json().clientId).toBeNull();
+		expect(start.json().durationS).toBeNull();
+
+		const again = await app.inject({
+			method: 'POST',
+			url: '/v1/time/start',
+			headers: { cookie },
+			payload: { clientId: clientB }
+		});
+		expect(again.statusCode).toBe(409);
+
+		const stop = await app.inject({
+			method: 'POST',
+			url: '/v1/time/stop',
+			headers: { cookie }
+		});
+		expect(stop.statusCode).toBe(200);
+		expect(stop.json().ticketId).toBeNull();
+		expect(stop.json().durationS).toBeGreaterThanOrEqual(1);
+
+		const manual = await app.inject({
+			method: 'POST',
+			url: '/v1/time/entries',
+			headers: { cookie },
+			payload: {
+				startedAt: '2026-12-01T13:00:00Z',
+				durationS: 3600,
+				note: 'internal hours'
+			}
+		});
+		expect(manual.statusCode).toBe(201);
+		expect(manual.json().ticketId).toBeNull();
+		expect(manual.json().clientId).toBeNull();
+		expect(manual.json().durationS).toBe(3600);
+
+		const scoped = await app.inject({
+			method: 'POST',
+			url: '/v1/time/entries',
+			headers: { cookie },
+			payload: { clientId: clientB, startedAt: '2026-12-02T13:00:00Z', durationS: 900 }
+		});
+		expect(scoped.statusCode).toBe(201);
+		expect(scoped.json().ticketId).toBeNull();
+		expect(scoped.json().clientId).toBe(clientB);
+
+		const noTicket = await app.inject({
+			method: 'GET',
+			url: '/v1/time?noTicket=true',
+			headers: { cookie }
+		});
+		expect(noTicket.json().length).toBeGreaterThanOrEqual(3);
+		for (const row of noTicket.json()) expect(row.ticketId).toBeNull();
+
+		const byClient = await app.inject({
+			method: 'GET',
+			url: `/v1/time?clientId=${clientB}`,
+			headers: { cookie }
+		});
+		expect(byClient.json().length).toBeGreaterThanOrEqual(1);
+		for (const row of byClient.json()) expect(row.clientId).toBe(clientB);
+	});
+
+	it('scoped staff see their own internal hours and only their clients', async () => {
+		const { hashPassword } = await import('better-auth/crypto');
+		const { randomUUID } = await import('node:crypto');
+		const { accounts } = await import('./db/schema');
+
+		const staffId = randomUUID();
+		await db.insert(users).values({
+			id: staffId,
+			name: 'Scoped Agent',
+			email: 'scoped.agent@kuliklabs.dev',
+			role: 'agent',
+			clientId: clientA
+		});
+		await db.insert(accounts).values({
+			id: randomUUID(),
+			providerId: 'credential',
+			issuer: 'local:credential',
+			accountId: staffId,
+			userId: staffId,
+			password: await hashPassword('scoped-agent-pass')
+		});
+		const login = await app.inject({
+			method: 'POST',
+			url: '/v1/auth/sign-in/email',
+			payload: { email: 'scoped.agent@kuliklabs.dev', password: 'scoped-agent-pass' }
+		});
+		expect(login.statusCode).toBe(200);
+		const staffCookie = cookiesFrom(login);
+
+		const own = await app.inject({
+			method: 'POST',
+			url: '/v1/time/entries',
+			headers: { cookie: staffCookie },
+			payload: { startedAt: '2026-12-03T09:00:00Z', durationS: 1800, note: 'own internal hours' }
+		});
+		expect(own.statusCode).toBe(201);
+		expect(own.json().ticketId).toBeNull();
+		expect(own.json().clientId).toBeNull();
+		const ownId = own.json().id;
+
+		const cross = await app.inject({
+			method: 'POST',
+			url: '/v1/time/entries',
+			headers: { cookie: staffCookie },
+			payload: { clientId: clientB, startedAt: '2026-12-03T10:00:00Z', durationS: 600 }
+		});
+		expect(cross.statusCode).toBe(404);
+
+		const list = await app.inject({ method: 'GET', url: '/v1/time', headers: { cookie: staffCookie } });
+		expect(list.statusCode).toBe(200);
+		const rows = list.json();
+		for (const row of rows) {
+			expect(row.clientId === clientA || (row.clientId === null && row.agentId === staffId)).toBe(true);
+		}
+		expect(
+		rows.some((row: { agentId: string; clientId: string | null }) => row.agentId === staffId && row.clientId === null)
+	).toBe(true);
+
+		const patched = await app.inject({
+			method: 'PATCH',
+			url: `/v1/time/${ownId}`,
+			headers: { cookie: staffCookie },
+			payload: { billable: false }
+		});
+		expect(patched.statusCode).toBe(200);
+		expect(patched.json().billable).toBe(false);
+
+		const repatched = await app.inject({
+			method: 'PATCH',
+			url: `/v1/time/${ownId}`,
+			headers: { cookie },
+			payload: { billable: true }
+		});
+		expect(repatched.statusCode).toBe(200);
+		expect(repatched.json().billable).toBe(true);
+
+		const ownerList = await app.inject({ method: 'GET', url: '/v1/time', headers: { cookie } });
+		expect(
+		ownerList.json().some((row: { agentId: string; clientId: string | null }) => row.agentId === staffId && row.clientId === null)
+	).toBe(true);
+
+		const deleted = await app.inject({
+			method: 'DELETE',
+			url: `/v1/time/${ownId}`,
+			headers: { cookie: staffCookie }
+		});
+		expect(deleted.statusCode).toBe(204);
+	});
 });

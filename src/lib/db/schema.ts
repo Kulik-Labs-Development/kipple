@@ -305,16 +305,16 @@ export const emailMessages = pgTable('email_messages', {
 // such row may exist per agent (enforced in the service layer). client_id is
 // denormalized from the ticket at entry time so per-client billing reports
 // survive client reassignment.
+// no-ticket (generic) entries: the client is picked, or null for internal
+// (no-client) time.
 export const timeEntries = pgTable('time_entries', {
 	id: text('id').primaryKey(),
 	ticketId: text('ticket_id')
-		.notNull()
 		.references(() => tickets.id, { onDelete: 'cascade' }),
 	agentId: text('agent_id')
 		.notNull()
 		.references(() => users.id, { onDelete: 'cascade' }),
 	clientId: text('client_id')
-		.notNull()
 		.references(() => clients.id, { onDelete: 'cascade' }),
 	startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
 	durationS: integer('duration_s'),

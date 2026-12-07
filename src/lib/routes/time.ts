@@ -10,7 +10,7 @@ import { logAudit } from '../audit';
 import type { RouteTable } from '../compat/http';
 import { db } from '../db';
 import { tickets, timeEntries, users } from '../db/schema';
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
 import { TimeEntryManual, TimeEntryStart, TimeEntryUpdate } from '#lib/shared';
@@ -49,8 +49,9 @@ export async function registerTimeRoutes(app: RouteTable): Promise<void> {
 		if (!parsed.success) return reply.code(400).send(badRequest(parsed.error));
 		const me: SessionUser = session.user;
 		const scope = await clientScope(me);
-		const ticket = await ticketInScope(parsed.data.ticketId, scope);
-		if (!ticket) return reply.code(404).send(notFound());
+		const ticket = parsed.data.ticketId ? await ticketInScope(parsed.data.ticketId, scope) : null;
+		const scopeClientOk = !parsed.data.clientId || inScope(scope, parsed.data.clientId);
+		if (!ticket && (parsed.data.ticketId || !scopeClientOk)) return reply.code(404).send(notFound());
 
 		const [running] = await db
 			.select()
@@ -68,9 +69,9 @@ export async function registerTimeRoutes(app: RouteTable): Promise<void> {
 			.insert(timeEntries)
 			.values({
 				id: randomUUID(),
-				ticketId: ticket.id,
+				ticketId: ticket ? ticket.id : null,
 				agentId: me.id,
-				clientId: ticket.clientId,
+				clientId: ticket ? ticket.clientId : parsed.data.clientId ?? null,
 				startedAt: new Date(),
 				durationS: null,
 				billable: parsed.data.billable,
@@ -78,7 +79,7 @@ export async function registerTimeRoutes(app: RouteTable): Promise<void> {
 			})
 			.returning();
 		await logAudit(me.id, 'time.start', 'time_entry', entry.id, {
-			ticketId: ticket.id,
+			ticketId: ticket ? ticket.id : null,
 			billable: parsed.data.billable
 		});
 		return reply.code(201).send(toView(entry, me.name));
@@ -115,16 +116,17 @@ export async function registerTimeRoutes(app: RouteTable): Promise<void> {
 		if (!parsed.success) return reply.code(400).send(badRequest(parsed.error));
 		const me: SessionUser = session.user;
 		const scope = await clientScope(me);
-		const ticket = await ticketInScope(parsed.data.ticketId, scope);
-		if (!ticket) return reply.code(404).send(notFound());
+		const ticket = parsed.data.ticketId ? await ticketInScope(parsed.data.ticketId, scope) : null;
+		const scopeClientOk = !parsed.data.clientId || inScope(scope, parsed.data.clientId);
+		if (!ticket && (parsed.data.ticketId || !scopeClientOk)) return reply.code(404).send(notFound());
 
 		const [entry] = await db
 			.insert(timeEntries)
 			.values({
 				id: randomUUID(),
-				ticketId: ticket.id,
+				ticketId: ticket ? ticket.id : null,
 				agentId: me.id,
-				clientId: ticket.clientId,
+				clientId: ticket ? ticket.clientId : parsed.data.clientId ?? null,
 				startedAt: parsed.data.startedAt,
 				durationS: parsed.data.durationS,
 				billable: parsed.data.billable,
@@ -132,7 +134,7 @@ export async function registerTimeRoutes(app: RouteTable): Promise<void> {
 			})
 			.returning();
 		await logAudit(me.id, 'time.entry', 'time_entry', entry.id, {
-			ticketId: ticket.id,
+			ticketId: ticket ? ticket.id : null,
 			durationS: parsed.data.durationS,
 			billable: parsed.data.billable
 		});
@@ -148,10 +150,12 @@ export async function registerTimeRoutes(app: RouteTable): Promise<void> {
 
 		const filters = [];
 		if (scope.kind === 'clients') {
-			if (scope.ids.length === 0) return [];
-			filters.push(inArray(timeEntries.clientId, scope.ids));
+			const own = eq(timeEntries.agentId, me.id);
+			if (scope.ids.length === 0) filters.push(own);
+			else filters.push(or(inArray(timeEntries.clientId, scope.ids), own));
 		}
 		if (query.ticketId) filters.push(eq(timeEntries.ticketId, query.ticketId));
+		if (query.noTicket === 'true') filters.push(isNull(timeEntries.ticketId));
 		if (query.clientId) filters.push(eq(timeEntries.clientId, query.clientId));
 		if (query.agentId) filters.push(eq(timeEntries.agentId, query.agentId));
 		if (query.running === 'true') filters.push(isNull(timeEntries.durationS));
@@ -197,7 +201,11 @@ export async function registerTimeRoutes(app: RouteTable): Promise<void> {
 
 		const [existing] = await db.select().from(timeEntries).where(eq(timeEntries.id, id));
 		if (!existing) return reply.code(404).send(notFound());
-		if (!inScope(scope, existing.clientId)) return reply.code(404).send(notFound());
+		// Internal (no-client) entries are visible to 'all'-scope staff; anyone
+		// else can only manage their own.
+		if (!inScope(scope, existing.clientId) && existing.agentId !== me.id) {
+			return reply.code(404).send(notFound());
+		}
 
 		const patch: Partial<typeof timeEntries.$inferInsert> = {};
 		if (parsed.data.startedAt) patch.startedAt = parsed.data.startedAt;
@@ -219,7 +227,9 @@ export async function registerTimeRoutes(app: RouteTable): Promise<void> {
 		const scope = await clientScope(me);
 		const [existing] = await db.select().from(timeEntries).where(eq(timeEntries.id, id));
 		if (!existing) return reply.code(404).send(notFound());
-		if (!inScope(scope, existing.clientId)) return reply.code(404).send(notFound());
+		if (!inScope(scope, existing.clientId) && existing.agentId !== me.id) {
+			return reply.code(404).send(notFound());
+		}
 		const [row] = await db.delete(timeEntries).where(eq(timeEntries.id, id)).returning();
 		if (!row) return reply.code(404).send(notFound());
 		await logAudit(me.id, 'time.delete', 'time_entry', id, { ticketId: row.ticketId });

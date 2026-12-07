@@ -26,7 +26,7 @@ export const activeTimer: Writable<TimerState> = writable<TimerState>(
 export async function refreshActiveTimer(): Promise<TimeEntryRow | null> {
 	try {
 		const { entry } = await api.activeTime();
-		set({ entry, number: entry ? (await api.ticket(entry.ticketId)).number : null });
+		set({ entry, number: entry?.ticketId ? (await api.ticket(entry.ticketId)).number : null });
 		return entry;
 	} catch {
 		set({ entry: null, number: null });
@@ -46,15 +46,21 @@ export function startTimerPolling(): () => void {
 	};
 }
 
-// The 'T' shortcut: stop when the timer runs on the open ticket, else start
-// one there (legacy toggleTimer). No open ticket = no-op.
+// The 'T' shortcut: a running timer stops (a no-ticket timer regardless of
+// the open ticket, a ticket timer when it is the open one); otherwise start
+// one on the open ticket. No running timer + no open ticket = no-op.
 export async function toggleTimer(selectedId: string | null): Promise<void> {
-	if (!selectedId) return;
 	const { entry } = get(activeTimer);
-	if (entry && entry.ticketId === selectedId) {
-		await api.stopTime();
-	} else {
-		await api.startTime({ ticketId: selectedId });
+	if (entry) {
+		if (!entry.ticketId || entry.ticketId === selectedId) {
+			await api.stopTime();
+		} else if (selectedId) {
+			await api.startTime({ ticketId: selectedId });
+		}
+		await refreshActiveTimer();
+		return;
 	}
+	if (!selectedId) return;
+	await api.startTime({ ticketId: selectedId });
 	await refreshActiveTimer();
 }
