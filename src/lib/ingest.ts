@@ -14,6 +14,7 @@ import { and, eq, ilike, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { createHash, randomUUID } from 'node:crypto';
 import pino from 'pino';
 
+import { sendTicketEvent } from '#lib/events';
 import {
 	type ParsedEmail,
 	cleanEmailSubject,
@@ -227,6 +228,7 @@ async function finish(
 			number: ticket.number
 		}
 	);
+	sendTicketEvent(ticket.id);
 	log.info({ ticketId: ticket.id, via, messageId: record.messageId }, 'inbound message processed');
 	return via === 'contact'
 		? { action: 'created', ticketId: ticket.id }

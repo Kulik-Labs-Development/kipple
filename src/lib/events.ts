@@ -48,3 +48,7 @@ export function broadcastEvent(event: string, payload: unknown): void {
 export function sendPresenceEvent(userId: string, presence: string): void {
 	broadcastEvent('presence', { userId, presence });
 }
+
+export function sendTicketEvent(ticketId: string): void {
+	broadcastEvent('ticket', { ticketId });
+}

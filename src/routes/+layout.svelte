@@ -131,6 +131,12 @@ let presence = $state<Presence>((me?.user.presence as Presence) ?? 'online');
 // detail and the sla config re-load via invalidate (the timer and the
 // bell run their own 30s cycles).
 const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
+
+// realtime ticket frames: any thread-affecting write (inbound email,
+// an agent's update or a patch) fans out a 'ticket' frame; the open
+// view + queue re-load via the same invalidate the 30s poll uses.
+const ticketStream = new EventSource('/v1/events');
+ticketStream.addEventListener('ticket', () => void invalidateAll());
 		const timerSub = activeTimer.subscribe((value) => syncTicker(Boolean(value.entry)));
 		// The `T` shortcut toggles the timer on the open ticket (legacy
 		// parity), outside fields; `/` focuses the search.
@@ -172,6 +178,7 @@ const stopDataPolling = setInterval(() => void invalidateAll(), POLL_MS);
 			timerSub();
 			stopPolling();
 			clearInterval(stopDataPolling);
+			ticketStream.close();
 			if (ticker) clearInterval(ticker);
 			window.removeEventListener('keydown', onKey);
 		};

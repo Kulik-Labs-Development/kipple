@@ -28,6 +28,7 @@ import { emitWebhookEvents } from '../webhooks';
 import { and, desc, eq, ilike, inArray, ne } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
+import { sendTicketEvent } from '#lib/events';
 import { ticketAliasAddress } from '#lib/mail';
 import { type AttachmentView, TicketCreate, TicketUpdate, UpdateCreate } from '#lib/shared';
 
@@ -198,6 +199,7 @@ export async function registerTicketRoutes(app: RouteTable): Promise<void> {
 				await markTicketResponded(updated.id, new Date(), session.user.id);
 			}
 		}
+		sendTicketEvent(updated.id);
 		// re-read: the SLA steps above updated the row after the insert
 		let [created] = await db.select().from(tickets).where(eq(tickets.id, updated.id));
 		await logAudit(session.user.id, 'ticket.create', 'ticket', updated.id, {
@@ -319,6 +321,7 @@ export async function registerTicketRoutes(app: RouteTable): Promise<void> {
 			fromAssignedTo: existing?.assignedTo ?? null
 		});
 		await emitWebhookEvents(patchEvent);
+		sendTicketEvent(id);
 		// re-read: rule actions may have mutated the row after the patch
 		const [final] = await db.select().from(tickets).where(eq(tickets.id, id));
 		return final ?? row;
@@ -489,6 +492,7 @@ export async function registerTicketRoutes(app: RouteTable): Promise<void> {
 			throw error;
 		}
 
+		sendTicketEvent(id);
 		if (kind === 'public' && session.user.role !== 'contact') {
 			await queueTicketReply({ ticket, body, isReply: true });
 			await markTicketResponded(id, new Date(), session.user.id);
