@@ -45,9 +45,9 @@ All configuration is via env vars — there is no config file to mount.
 | `DATABASE_URL` | no | `postgres://kipple:kipple@db:5432/kipple` | Point elsewhere only for an external Postgres |
 | `STORAGE_DIR` | no | `/app/storage` | Where attachment files live inside the app container; backed by the `storage-data` named volume |
 | `ATTACHMENT_MAX_MB` | no | `25` | Per-file upload cap (MB) for attachments on ticket updates |
+| `BODY_SIZE_LIMIT` | no | `512M` | Whole-request body ceiling for the SvelteKit node adapter (its built-in default, 512K, is below this cap and the 5MB chunked-upload size). Per file, ATTACHMENT_MAX_MB is what bounds stored files |
 
 ## First run
-| `ATTACHMENT_MAX_MB` | no | `25` | Per-file upload cap (MB) for attachments on ticket updates |
 
 ## Outbound mail — Microsoft 365 (Exchange Online)
 
@@ -215,6 +215,14 @@ Two directions, one panel (superuser → system settings → **webhooks**):
   `x-kipple-signature` header over the raw body (your receiver recomputes the
   digest and compares it). 4xx responses are permanent (no retry); 5xx /
   timeouts retry with exponential backoff (30s → 1h, 5 attempts).
+
+  **Known limitation (outbound URL validation):** hook and rule-webhook
+  URLs are fetched as registered — no scheme/host allow-list, and HTTP
+  redirects are followed. Only superusers can register or change these
+  URLs, so this is a defense-in-depth gap, not a privilege path: on
+  cloud deployments keep the metadata endpoint (169.254.169.254) and
+  internal services out of the app container's egress reach. Same
+  behavior as the legacy Fastify build.
 
   **API client note (SvelteKit port):** the server runtime (SvelteKit node adapter) discards request bodies that arrive without a Content-Type header; legacy Fastify handed those bytes to the handler as a raw string. Inbound webhook senders and API clients must set a content type (JSON alerts: Content-Type: application/json). A body without one is treated as an empty body. Bodies with any other content type (e.g. text/plain, which some HTTP clients add automatically to string bodies) are rejected with 415; JSON routes require Content-Type: application/json.
 

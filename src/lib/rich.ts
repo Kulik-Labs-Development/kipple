@@ -58,9 +58,24 @@ const STRIP_TAGS: Record<string, true> = {
 };
 
 // http(s) + mailto + absolute app paths (/v1/attachments/...) + anchors.
-// data: and javascript: die here.
-const ALLOWED_URI = /^(?:(?:https?|mailto):|\/|#)/i;
+// data: and javascript: die here. Protocol-relative (//host) is rejected
+// on purpose: in-app paths are single-slash, and //host would be a live
+// link off-origin (stricter than the legacy regex, which allowed it).
+const ALLOWED_URI = /^(?:(?:https?|mailto):|\/(?!\/)|#)/i;
 const DANGEROUS_URI = /^\s*(?:data|javascript):/i;
+
+// Legacy (DOMPurify) removes HTML comments by default; the element-only
+// walker never sees comment nodes (unwrap can even relocate them), so
+// strip them explicitly after the walk to match the policy of record.
+const stripComments = (root: ParentNode): void => {
+	for (const node of Array.from(root.childNodes)) {
+		if (node.nodeType === Node.COMMENT_NODE) {
+			node.remove();
+		} else if (node.nodeType === Node.ELEMENT_NODE) {
+			stripComments(node as Element);
+		}
+	}
+};
 
 export function sanitizeHtml(html: string): string {
 	const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -97,6 +112,7 @@ export function sanitizeHtml(html: string): string {
 	};
 	walk(doc.head);
 	walk(doc.body);
+	stripComments(doc.body);
 	return doc.body.innerHTML;
 }
 

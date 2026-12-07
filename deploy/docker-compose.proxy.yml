@@ -50,6 +50,10 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgres://kipple:kipple@db:5432/kipple}
       STORAGE_DIR: ${STORAGE_DIR:-/app/storage}
       ATTACHMENT_MAX_MB: ${ATTACHMENT_MAX_MB:-25}
+      # SvelteKit node adapter whole-request body ceiling (its default,
+      # 512K, is below the per-file cap and the 5MB TUS chunk size);
+      # 512M matches the legacy explicit busboy limit.
+      BODY_SIZE_LIMIT: ${BODY_SIZE_LIMIT:-512M}
       PORT: "3000"
     volumes:
       # Attachment files (plan item 13) — back up with the db volume.

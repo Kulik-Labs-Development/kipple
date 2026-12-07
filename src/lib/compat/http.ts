@@ -364,6 +364,18 @@ export function errorResponse(error: unknown): Response {
 			headers: { 'content-type': 'application/json; charset=utf-8' }
 		});
 	}
+	const status = (error as { status?: unknown } | null)?.status;
+	if (typeof status === 'number' && status >= 400 && status < 600) {
+		// Framework-level HTTP errors (SvelteKit's 413 Payload Too Large
+		// when BODY_SIZE_LIMIT is exceeded) carry a numeric status —
+		// surface it rather than masking it as an opaque 500.
+		const message = error instanceof Error && error.message ? error.message : 'request failed';
+		const code = status === 413 ? 'payload_too_large' : 'http_error';
+		return new Response(JSON.stringify({ error: code, message }), {
+			status,
+			headers: { 'content-type': 'application/json; charset=utf-8' }
+		});
+	}
 	return new Response(JSON.stringify({ error: 'internal', message: 'internal server error' }), {
 		status: 500,
 		headers: { 'content-type': 'application/json; charset=utf-8' }

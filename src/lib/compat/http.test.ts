@@ -5,6 +5,7 @@ import {
 	BodyError,
 	CompatReply,
 	buildCompatRequest,
+	errorResponse,
 	toResponse,
 	type KitLikeEvent,
 	type RouteEntry
@@ -74,5 +75,24 @@ describe('toResponse (streaming payloads)', () => {
 			headers: { 'content-type': 'text/event-stream' }
 		});
 		expect(toResponse(new CompatReply(), sse)).toBe(sse);
+	});
+});
+
+
+describe('errorResponse (status-carrying framework errors)', () => {
+	it('surfaces a 413 (BODY_SIZE_LIMIT exceeded) as 413, not a masked 500', async () => {
+		const err = new Error('Content-length of 1048576 exceeds limit of 524288 bytes.');
+		(err as { status?: number }).status = 413;
+		const res = errorResponse(err);
+		expect(res.status).toBe(413);
+		expect(await res.json()).toMatchObject({ error: 'payload_too_large' });
+	});
+	it('still masks a plain error as an opaque 500', async () => {
+		const res = errorResponse(new Error('boom'));
+		expect(res.status).toBe(500);
+		expect(await res.json()).toEqual({
+			error: 'internal',
+			message: 'internal server error'
+		});
 	});
 });
